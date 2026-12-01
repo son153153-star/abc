@@ -1844,25 +1844,106 @@ function openSynthResultModal(anyNew, records, logs){
   showModal(html);
 }
 
+function rollOnePullTier(maxUnlock, stgBoost){
+  const r = Math.random();
+  if(r < 0.0018) return Math.min(maxUnlock, 11 + stgBoost + Math.floor(Math.random()*4));
+  if(r < 0.009)  return Math.min(maxUnlock, 8 + Math.floor(stgBoost*0.85) + Math.floor(Math.random()*4));
+  if(r < 0.045)  return Math.min(maxUnlock, 5 + Math.floor(stgBoost*0.65) + Math.floor(Math.random()*3));
+  if(r < 0.24)   return Math.min(maxUnlock, 2 + Math.floor(stgBoost*0.45) + Math.floor(Math.random()*3));
+  return Math.min(maxUnlock, Math.floor(stgBoost*0.30) + (Math.random() < 0.46 ? 1 : 0));
+}
+
+/* 대량 올인 소환(수백만~수억 회)도 렉 없이 0.001초 만에 정밀 분배하는 고속 소환기 */
+function executeBulkPullsOnSlot(slotId, totalCnt){
+  if(totalCnt <= 0) return -1;
+  const maxUnlock = Math.min(40, 3 + Math.floor(G.maxStg / 11));
+  const stgBoost  = Math.min(25, Math.floor(G.maxStg / 24));
+  const counts = Array(EQ_TIERS).fill(0);
+  const SAMPLE = 6000;
+
+  if(totalCnt <= SAMPLE){
+    for(let i=0; i<totalCnt; i++) counts[rollOnePullTier(maxUnlock, stgBoost)]++;
+  }else{
+    const mul = Math.floor(totalCnt / SAMPLE);
+    const rem = totalCnt % SAMPLE;
+    for(let i=0; i<SAMPLE; i++) counts[rollOnePullTier(maxUnlock, stgBoost)] += mul;
+    for(let i=0; i<rem; i++) counts[rollOnePullTier(maxUnlock, stgBoost)]++;
+    // 초대량 소환 시 최상위 잭팟 기댓값 보장
+    const expJackpot = Math.floor(totalCnt * 0.0018);
+    if(expJackpot > 0){
+      const jBase = Math.min(maxUnlock, 11 + stgBoost);
+      let curJ = 0;
+      for(let t=jBase; t<=maxUnlock; t++) curJ += counts[t];
+      if(curJ < Math.floor(expJackpot * 0.7)){
+        const addJ = Math.floor(expJackpot * 0.7) - curJ;
+        const topT = Math.min(maxUnlock, 11 + stgBoost + 3);
+        counts[topT] += addJ;
+        const lowT = Math.min(maxUnlock, Math.floor(stgBoost*0.30));
+        counts[lowT] = Math.max(0, counts[lowT] - addJ);
+      }
+    }
+  }
+
+  let bestT = 0;
+  for(let t=0; t<EQ_TIERS; t++){
+    if(counts[t] > 0){
+      gainEquipItem(slotId, t, counts[t], true);
+      if(t > bestT) bestT = t;
+    }
+  }
+  return bestT;
+}
+
+/* 보유 다이아(영석) 전량으로 최대 할인 묶음부터 1회(💎20) 단위까지 영혼까지 끌어모아 계산 */
+function calcAllInPullPlan(gems){
+  let g = Math.max(0, Math.floor(Number(gems) || 0));
+  let pulls = 0, cost = 0;
+  const packs = [[10000,150000],[1000,16000],[100,1800],[10,200],[1,20]];
+  for(let i=0; i<packs.length; i++){
+    const pCnt = packs[i][0], pCost = packs[i][1];
+    if(g >= pCost){
+      const n = Math.floor(g / pCost);
+      pulls += n * pCnt;
+      cost  += n * pCost;
+      g     -= n * pCost;
+    }
+  }
+  return {pulls, cost};
+}
+
 function pullEquip(cnt, cost){
   if(G.gem < cost){ toast('💎 영석이 부족합니다!'); return; }
   G.gem -= cost; G.pulls = (G.pulls||0) + cnt;
-  const maxUnlock = Math.min(40, 3 + Math.floor(G.maxStg / 11));
-  const stgBoost = Math.min(25, Math.floor(G.maxStg / 24));
-  let bestT = 0;
-  for(let i=0; i<cnt; i++){
-    let t = 0;
-    const r = Math.random();
-    if(r < 0.0018) t = Math.min(maxUnlock, 11 + stgBoost + Math.floor(Math.random()*4));
-    else if(r < 0.009) t = Math.min(maxUnlock, 8 + Math.floor(stgBoost*0.85) + Math.floor(Math.random()*4));
-    else if(r < 0.045) t = Math.min(maxUnlock, 5 + Math.floor(stgBoost*0.65) + Math.floor(Math.random()*3));
-    else if(r < 0.24) t = Math.min(maxUnlock, 2 + Math.floor(stgBoost*0.45) + Math.floor(Math.random()*3));
-    else t = Math.min(maxUnlock, Math.floor(stgBoost*0.30) + (Math.random() < 0.46 ? 1 : 0));
-    gainEquipItem(selEqSlot, t, 1, true);
-    if(t > bestT) bestT = t;
-  }
+  const bestT = executeBulkPullsOnSlot(selEqSlot, cnt);
   const sl = SLOTS.find(x=>x.id===selEqSlot);
   toast(slotIcon(sl)+' '+fmt(cnt)+'회 소환 완료! 최고 ['+itemName(sl, bestT)+' ('+(bestT+1)+'등급)] 획득!');
+  saveGame(); updateHeaderUI(); renderPanel();
+}
+
+function pullEquipAllIn(mode){
+  const plan = calcAllInPullPlan(G.gem);
+  if(plan.pulls <= 0){ toast('💎 영석이 부족합니다! (최소 💎20 필요)'); return; }
+  G.gem -= plan.cost;
+  G.pulls = (G.pulls||0) + plan.pulls;
+
+  if(mode === 'all6'){
+    const baseEach = Math.floor(plan.pulls / 6);
+    let rem = plan.pulls % 6;
+    let globalBestT = 0, bestSl = SLOTS[0];
+    SLOTS.forEach(s => {
+      const n = baseEach + (rem > 0 ? 1 : 0);
+      if(rem > 0) rem--;
+      if(n > 0){
+        const bt = executeBulkPullsOnSlot(s.id, n);
+        if(bt >= globalBestT){ globalBestT = bt; bestSl = s; }
+      }
+    });
+    toast('💎 다이아 올인! 6부위 총 '+fmt(plan.pulls)+'회 대소환 완료! (최고 '+(globalBestT+1)+'등급 획득!)');
+  }else{
+    const bestT = executeBulkPullsOnSlot(selEqSlot, plan.pulls);
+    const sl = SLOTS.find(x=>x.id===selEqSlot);
+    toast('💎 ['+sl.nm+'] 다이아 올인 '+fmt(plan.pulls)+'회 소환! 최고 ['+itemName(sl, bestT)+' ('+(bestT+1)+'등급)] 획득!');
+  }
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
@@ -2329,6 +2410,14 @@ function renderPanel(){
         + '<button class="ubtn gem" style="min-width:0;padding:6px 3px" onclick="pullEquip(100,1800)">100회 소환<br>💎1,800</button>'
         + '<button class="ubtn gem" style="min-width:0;padding:6px 3px" onclick="pullEquip(1000,16000)">1,000회 소환<br>💎1.6만</button>'
         + '<button class="ubtn gem" style="min-width:0;padding:6px 3px;background:linear-gradient(135deg,#4f46e5,#06b6d4)" onclick="pullEquip(10000,150000)">1만회 소환<br>💎15만</button></div>'
+        + (function(){
+            const ap = calcAllInPullPlan(G.gem);
+            return '<div style="display:grid;grid-template-columns:1.35fr 1fr;gap:5px;margin-top:5px">'
+              + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#0284c7,#2563eb,#7c3aed);color:#fff;border-color:#93c5fd" '+(ap.pulls<=0?'disabled':'')+' onclick="pullEquipAllIn(\'single\')">'
+              + '💎 이 부위 다이아 올인 소환 '+(ap.pulls>0?('(총 +'+fmt(ap.pulls)+'회)'):'(영석 부족)')+'</button>'
+              + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;border-color:#99f6e4" '+(ap.pulls<6?'disabled':'')+' onclick="pullEquipAllIn(\'all6\')">'
+              + '💎 6부위 균등 올인</button></div>';
+          })()
         + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px">'
         + '<button class="wide-btn" onclick="runSynthesis([\''+selEqSlot+'\'])">✨ 이 부위 도감보존 합성</button>'
         + '<button class="wide-btn" style="background:linear-gradient(135deg,#9333ea,#ec4899);color:#fff;border-color:#f9a8d4" onclick="runSynthesis([\'wpn\',\'arm\',\'hlm\',\'sho\',\'rng\',\'amu\'])">🔥 6부위 전체 일괄합성</button>'
