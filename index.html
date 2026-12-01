@@ -5,49 +5,751 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>무림풍운록: 십이대문파와 창세신기</title>
 <style>
-  :root{--sc:#f43f5e;--sb:#f43f5e29;--bg:#070b14;--card:#101728;--bd:#233152;--tx:#f1f5f9;--sub:#94a3b8}
+  :root{--sc:#a855f7;--sb:rgba(168,85,247,.18);--bg:#070b14;--card:#101728;--bd:#233152;--tx:#f1f5f9;--sub:#94a3b8}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
   html,body{height:100%;background:#04070e;color:var(--tx);font-family:'Pretendard','Malgun Gothic',-apple-system,sans-serif;overflow:hidden}
   button{font-family:inherit;cursor:pointer;border:none;outline:none;color:inherit;transition:transform .08s,filter .12s}
   button:active{transform:scale(.96)}
-  .app{max-width:460px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid #18233c;border-right:1px solid #18233c;position:relative;overflow:hidden}
+  button:disabled{opacity:.45;pointer-events:none}
+  input{user-select:text;-webkit-user-select:text;font-family:inherit}
+  .app{max-width:470px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid #1a2642;border-right:1px solid #1a2642;position:relative;overflow:hidden}
 
-  /* 상단 헤더 */
-  .hdr{background:linear-gradient(180deg,#0f172a,#0a1020);border-bottom:1px solid #1e2c4a;padding:7px 9px 6px;flex-shrink:0}
-  .hrow{display:flex;align-items:center;justify-content:space-between;gap:5px}
+  /* 상단 헤더 & 재화 & 관문 바 */
+  .hdr{background:linear-gradient(180deg,#0f172a,#090f1d);border-bottom:1px solid #1e2c4a;padding:7px 9px 6px;flex-shrink:0}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:4px}
   .hleft{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
-  .badge{font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:7px;border:1px solid var(--sc);background:var(--sb);color:#fff;white-space:nowrap;max-width:132px;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:7px;border:1px solid var(--sc);background:var(--sb);color:#fff;white-space:nowrap;max-width:142px;overflow:hidden;text-overflow:ellipsis}
   .rbadge{font-size:10px;font-weight:900;padding:2px 6px;border-radius:7px;background:#1e1b4b;border:1px solid #818cf8;color:#e0e7ff;white-space:nowrap}
   .cpbox{font-size:11px;font-weight:900;color:#fbbf24;white-space:nowrap}
   .hbtns{display:flex;gap:3px;flex-shrink:0}
   .hbtn{font-size:10px;font-weight:800;padding:4px 6px;border-radius:7px;background:#17223a;border:1px solid #2b3f6b;color:#e2e8f0}
   .hbtn.cpn{background:linear-gradient(135deg,#b45309,#d97706);border-color:#fcd34d;color:#fff}
   .hbtn.rnk{background:linear-gradient(135deg,#4338ca,#6366f1);border-color:#a5b4fc;color:#fff}
-
-  /* 재화 바 */
   .res{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:5px}
   .rc{background:#0b1222;border:1px solid #1e2d4f;border-radius:8px;padding:3px 7px;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:900}
   .rc span:first-child{font-size:10px;color:var(--sub);font-weight:700}
-
-  /* 스테이지 바 */
   .sbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:5px}
   .sinfo{flex:1;min-width:0}
-  .stxt{font-size:11px;font-weight:900;color:#e2e8f0;display:flex;justify-content:space-between;margin-bottom:2px}
+  .stxt{font-size:10.5px;font-weight:900;color:#e2e8f0;display:flex;justify-content:space-between;margin-bottom:2px}
   .sprog{height:5px;background:#17223a;border-radius:99px;overflow:hidden}
   .sfill{height:100%;background:linear-gradient(90deg,var(--sc),#facc15);border-radius:99px;transition:width .18s}
   .sbtn{font-size:10px;font-weight:900;padding:4px 8px;border-radius:7px;background:#17223a;border:1px solid #334a7a;color:#cbd5e1;white-space:nowrap}
   .sbtn.on{background:#14532d;border-color:#4ade80;color:#dcfce7}
   .sbtn.boss{background:linear-gradient(135deg,#be123c,#e11d48);border-color:#fda4af;color:#fff}
 
-  /* 2.5D 전투 캔버스 영역 */
-  .arena{position:relative;height:244px;flex-shrink:0;background:#1a2b1d;border-bottom:1px solid #1e2c4a;overflow:hidden;cursor:pointer}
-  canvas{display:block;width:100%;height:100%}
-  .tap-hint{position:absolute;top:6px;left:8px;font-size:9.5px;font-weight:800;color:#fef3c7;background:rgba(10,15,25,.68);border:1px solid rgba(250,204,21,.35);padding:2px 7px;border-radius:99px;pointer-events:none}
-  .combo-hud{position:absolute;top:6px;right:8px;display:flex;gap:4px;pointer-events:none}
-  .cpill{font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:99px;background:rgba(15,23,42,.82);border:1px solid #f59e0b;color:#fde047}
+  /* 2.5D 전투 전장 */
+  .arena{position:relative;height:242px;flex-shrink:0;background:#1d3320;border-bottom:1px solid #1e2c4a;overflow:hidden;cursor:pointer}
+  #battleCv{display:block;width:100%;height:100%}
+  .tap-hint{position:absolute;top:6px;left:8px;font-size:9.5px;font-weight:800;color:#fef3c7;background:rgba(8,12,22,.74);border:1px solid rgba(250,204,21,.4);padding:2px 7px;border-radius:99px;pointer-events:none}
+  .combo-hud{position:absolute;top:6px;right:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
+  .cpill{font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:99px;background:rgba(10,16,30,.82);border:1px solid #f59e0b;color:#fde047}
   .cpill.brk{border-color:#38bdf8;color:#7dd3fc}
-
-  /* 체력바 & 스킬 오버레이 */
+  .cpill.cln{border-color:#c084fc;color:#f3e8ff}
   .hp-wrap{position:absolute;left:8px;right:8px;bottom:42px;display:grid;grid-template-columns:1fr 1fr;gap:10px;pointer-events:none}
-  .hp-box{background:rgba(7,11,20,.82);border:1px solid rgba(148,163,184,.28);border-radius:8px;padding:3px 6px}
-  .hp-lbl{display:flex;justify-content:space-between;font-size:9.5px
+  .hp-box{background:rgba(7,11,20,.84);border:1px solid rgba(148,163,184,.3);border-radius:8px;padding:3px 6px}
+  .hp-lbl{display:flex;justify-content:space-between;font-size:9.5px;font-weight:900;margin-bottom:2px;gap:4px}
+  .hp-lbl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hp-trk{height:6px;background:#1e293b;border-radius:99px;overflow:hidden}
+  .hp-fill{height:100%;background:linear-gradient(90deg,#10b981,#34d399);transition:width .12s}
+  .hp-fill.en{background:linear-gradient(90deg,#ef4444,#fb7185)}
+  .sk-bar{position:absolute;left:8px;right:8px;bottom:5px;display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .auto-sk{font-size:9.5px;font-weight:900;padding:5px 7px;border-radius:8px;background:#17223a;border:1px solid #3b5284;color:#cbd5e1}
+  .auto-sk.on{background:linear-gradient(135deg,#ca8a04,#eab308);border-color:#fef08a;color:#0f172a}
+  .sk-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1}
+  .sk-btn{position:relative;height:31px;border-radius:8px;background:rgba(12,19,34,.92);border:1px solid #334a7a;display:flex;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:900;overflow:hidden;padding:0 4px}
+  .sk-cd{position:absolute;inset:0;background:rgba(4,7,14,.78);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fbbf24}
+
+  /* 메인 탭 컨텐츠 */
+  .main{flex:1;overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:8px}
+  .main::-webkit-scrollbar{width:4px}
+  .main::-webkit-scrollbar-thumb{background:#283a63;border-radius:99px}
+  .sec-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
+  .sec-ti{font-size:13px;font-weight:900;color:#f8fafc;display:flex;align-items:center;gap:5px}
+  .mul-grp{display:flex;gap:3px}
+  .mbtn{font-size:10px;font-weight:900;padding:3px 7px;border-radius:6px;background:#152038;border:1px solid #293d66;color:#94a3b8}
+  .mbtn.on{background:#f59e0b;border-color:#fde68a;color:#0f172a}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:11px;padding:9px 10px}
+  .urow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .uinfo{min-width:0;flex:1}
+  .uname{font-size:12px;font-weight:900;color:#f1f5f9;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ulv{font-size:9.5px;font-weight:900;padding:1px 5px;border-radius:5px;background:#1e293b;color:#facc15;border:1px solid #475569}
+  .udesc{font-size:10.5px;color:var(--sub);margin-top:2px;line-height:1.35}
+  .ubtn{min-width:88px;padding:6px 9px;border-radius:8px;background:linear-gradient(135deg,#d97706,#f59e0b);color:#0f172a;font-size:10.5px;font-weight:900;text-align:center;line-height:1.2;border:1px solid #fde68a}
+  .ubtn.gem{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border-color:#bae6fd}
+  .ubtn.qi{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border-color:#e9d5ff}
+  .wide-btn{width:100%;padding:8px 10px;border-radius:9px;font-size:11.5px;font-weight:900;background:linear-gradient(135deg,#eab308,#f59e0b);color:#0f172a;border:1px solid #fef08a}
+
+  /* 장비 슬롯 & 인벤 그리드 */
+  .eq-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  .eq-tab{padding:5px 2px;border-radius:8px;background:#121b30;border:1px solid #24355a;text-align:center;font-size:10px;font-weight:900;color:#94a3b8}
+  .eq-tab.on{background:var(--sb);border-color:var(--sc);color:#fff}
+  .igrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:6px}
+  .islot{position:relative;background:#0b1222;border:1px solid #24355a;border-radius:8px;padding:5px 3px;text-align:center;cursor:pointer}
+  .islot.own{border-color:#475569;background:#131e36}
+  .islot.eqp{border-color:#facc15;box-shadow:0 0 0 1px #facc15 inset;background:#1e2638}
+  .islot .inm{font-size:9px;font-weight:900;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .islot .icnt{font-size:8.5px;color:#94a3b8;margin-top:1px}
+  .ibadge{position:absolute;top:2px;left:2px;font-size:7.5px;font-weight:900;padding:0 3px;border-radius:4px;background:#065f46;color:#a7f3d0}
+  .newb{position:absolute;top:2px;right:2px;font-size:7.5px;font-weight:900;padding:0 3px;border-radius:4px;background:#e11d48;color:#fff;animation:pulse .9s infinite alternate}
+  @keyframes pulse{from{transform:scale(.94)}to{transform:scale(1.08)}}
+
+  /* 하단 네비게이션 */
+  .nav{display:grid;grid-template-columns:repeat(5,1fr);background:#090e1a;border-top:1px solid #1e2c4a;flex-shrink:0}
+  .nbtn{padding:7px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:900;color:#64748b;background:transparent}
+  .nbtn.on{color:#facc15;background:linear-gradient(180deg,rgba(250,204,21,.1),transparent)}
+  .nbtn i{font-style:normal;font-size:15px}
+
+  /* 모달 & 토스트 */
+  .modal-bg{position:fixed;inset:0;background:rgba(3,6,13,.84);display:none;align-items:center;justify-content:center;padding:12px;z-index:80}
+  .modal-bg.on{display:flex}
+  .modal{width:100%;max-width:430px;max-height:88dvh;overflow-y:auto;background:#0e1628;border:1px solid #354c7c;border-radius:14px;padding:13px;box-shadow:0 20px 50px rgba(0,0,0,.7)}
+  .mhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .mti{font-size:14px;font-weight:900;color:#fef08a}
+  .mcls{padding:3px 8px;border-radius:7px;background:#1e293b;font-size:11px;font-weight:900}
+  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:7px}
+  .scard{padding:6px 5px;border-radius:9px;background:#0a1020;border:1px solid #24355a;text-align:left;cursor:pointer}
+  .scard.on{border-color:#facc15;background:#18233f;box-shadow:0 0 0 1px #facc15 inset}
+  .inp{width:100%;padding:7px 9px;border-radius:8px;background:#080d1a;border:1px solid #334a7a;color:#fff;font-size:12px;font-weight:800;outline:none}
+  .toast{position:fixed;top:54px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.95);border:1px solid #facc15;color:#fef08a;font-size:11px;font-weight:900;padding:6px 13px;border-radius:99px;z-index:120;pointer-events:none;opacity:0;transition:opacity .2s}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 상단 상태 헤더 -->
+  <header class="hdr">
+    <div class="hrow">
+      <div class="hleft">
+        <span class="badge" id="uiHeroBadge">제갈세가 손찬호</span>
+        <span class="rbadge" id="uiRealmBadge">삼류무사(1)</span>
+        <span class="cpbox" id="uiCp">⚔ 0</span>
+      </div>
+      <div class="hbtns">
+        <button class="hbtn cpn" onclick="openCouponModal()">🎁쿠폰</button>
+        <button class="hbtn rnk" onclick="openRankModal()">🏆랭킹</button>
+        <button class="hbtn" onclick="openInfoModal()">📊정보</button>
+        <button class="hbtn" onclick="openSetModal()">⚙️설정</button>
+      </div>
+    </div>
+    <div class="res">
+      <div class="rc"><span>🪙 은자</span><span id="uiGld">0</span></div>
+      <div class="rc"><span>💎 영석</span><span id="uiGem">0</span></div>
+      <div class="rc"><span>☯ 수련치</span><span id="uiQi">0</span></div>
+    </div>
+    <div class="sbar">
+      <div class="sinfo">
+        <div class="stxt"><span id="uiStgTxt">제 1장 청산녹림 (1-1)</span><span id="uiWaveTxt">처치 0/5</span></div>
+        <div class="sprog"><div class="sfill" id="uiWaveBar" style="width:0%"></div></div>
+      </div>
+      <button class="sbtn on" id="uiAutoStg" onclick="toggleAutoStg()">≫ 자동ON</button>
+      <button class="sbtn boss" onclick="challengeBossNow()">💀 보스</button>
+    </div>
+  </header>
+
+  <!-- 2.5D 무협 전장 -->
+  <section class="arena" id="arenaBox">
+    <canvas id="battleCv"></canvas>
+    <div class="tap-hint" id="uiTapHint">👆 전장 터치 시 문파 비기 투사체 발사!</div>
+    <div class="combo-hud">
+      <span class="cpill" id="uiIlseom">⚡일섬 0/5</span>
+      <span class="cpill brk" id="uiBrk">파갑 x0</span>
+      <span class="cpill cln" id="uiClonePill" style="display:none">👥분신 10.0s</span>
+    </div>
+    <div class="hp-wrap">
+      <div class="hp-box">
+        <div class="hp-lbl"><span id="uiHeroHpNm">제갈세가 손찬호</span><span id="uiHeroHpVal">100/100</span></div>
+        <div class="hp-trk"><div class="hp-fill" id="uiHeroHpBar" style="width:100%"></div></div>
+      </div>
+      <div class="hp-box">
+        <div class="hp-lbl"><span id="uiEnHpNm">청산 산적</span><span id="uiEnHpVal">100/100</span></div>
+        <div class="hp-trk"><div class="hp-fill en" id="uiEnHpBar" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div class="sk-bar" onclick="event.stopPropagation()">
+      <button class="auto-sk on" id="uiAutoSk" onclick="toggleAutoSk()">AUTO<br>ON</button>
+      <div class="sk-slots" id="uiSkBar"></div>
+    </div>
+  </section>
+
+  <!-- 하단 가변 탭 본문 -->
+  <main class="main" id="mainPanel"></main>
+
+  <!-- 5대 하단 메뉴 -->
+  <nav class="nav">
+    <button class="nbtn on" id="nav_train" onclick="setTab('train')"><i>💪</i><span>수련</span></button>
+    <button class="nbtn" id="nav_skill" onclick="setTab('skill')"><i>📜</i><span>무공</span></button>
+    <button class="nbtn" id="nav_equip" onclick="setTab('equip')"><i>⚔️</i><span>장비</span></button>
+    <button class="nbtn" id="nav_realm" onclick="setTab('realm')"><i>🐉</i><span>경지·환생</span></button>
+    <button class="nbtn" id="nav_dungeon" onclick="setTab('dungeon')"><i>⛩️</i><span>비경</span></button>
+  </nav>
+</div>
+
+<!-- 공통 모달 & 문파 입문 모달 -->
+<div class="modal-bg" id="commonModal" onclick="if(event.target===this)closeModal()"><div class="modal" id="commonModalBody"></div></div>
+<div class="modal-bg" id="sectModal">
+  <div class="modal">
+    <div class="mhd"><span class="mti" id="sectModalTitle">🏯 십이대문파 입문 및 협객명 지정</span><button class="mcls" id="sectModalCls" style="display:none" onclick="closeSectModal()">닫기</button></div>
+    <div style="display:grid;grid-template-columns:138px 1fr;gap:8px;align-items:center;background:#091020;border:1px solid #263a63;border-radius:10px;padding:7px">
+      <div style="text-align:center">
+        <canvas id="sectPvCv" width="132" height="142" style="width:132px;height:142px;border-radius:8px;background:#182a1e;border:1px solid #2d446e"></canvas>
+        <div style="display:flex;gap:3px;justify-content:center;margin-top:4px">
+          <button class="mbtn on" id="pvR0" onclick="setPvRlm(0)">1경</button>
+          <button class="mbtn" id="pvR5" onclick="setPvRlm(5)">화경</button>
+          <button class="mbtn" id="pvR14" onclick="setPvRlm(14)">천인</button>
+          <button class="mbtn" id="pvR29" onclick="setPvRlm(29)">창세</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:#94a3b8;margin-bottom:3px">협객 이름 입력 (문파명 뒤에 표시)</div>
+        <input class="inp" id="sectNameInp" maxlength="10" value="손찬호" placeholder="예: 손찬호" oninput="updateSectPvText()">
+        <div id="sectPvBadge" style="margin-top:6px;font-size:12px;font-weight:900;color:#fef08a">제갈세가 손찬호</div>
+        <div id="sectPvDesc" style="margin-top:3px;font-size:10.5px;color:#cbd5e1;line-height:1.35"></div>
+        <div id="sectPvSpec" style="margin-top:4px;font-size:10px;color:#38bdf8;font-weight:800"></div>
+      </div>
+    </div>
+    <div class="sgrid" id="sectGrid"></div>
+    <button class="wide-btn" style="margin-top:9px" onclick="confirmSectChoice()">⚡ 선택한 문파와 이름으로 강호 출두!</button>
+  </div>
+</div>
+<div class="toast" id="toastBox"></div>
+
+<script>
+/* =========================================================================
+   1. 안전 저장소 & 유틸리티 (샌드박스 에러 차단 및 한글 대수 표기 '극' 지원)
+   ========================================================================= */
+const MEM_STORE = {};
+const SAVE_KEY = 'murim_genesis30_v2';
+function sGet(k){ try{ return localStorage.getItem(k); }catch(e){ return MEM_STORE[k]||null; } }
+function sSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ MEM_STORE[k]=v; } }
+function sDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete MEM_STORE[k]; } }
+
+function colA(hex, a){
+  if(!hex || hex[0]!=='#') return 'rgba(255,255,255,'+a+')';
+  const h = hex.length===4 ? '#'+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3] : hex;
+  const n = parseInt(h.slice(1,7),16)||0;
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+}
+const KR_UNITS = ['','만','억','조','경','해','자','양','구','간','정','재','극'];
+function fmt(n){
+  if(!isFinite(n)) return '무량대수';
+  if(n < 10000) return Math.floor(n).toLocaleString('ko-KR');
+  const exp = Math.floor(Math.log10(n));
+  const uIdx = Math.floor(exp / 4);
+  if(uIdx >= KR_UNITS.length) return (n / Math.pow(10, exp)).toFixed(2) + 'e' + exp;
+  const v = n / Math.pow(10, uIdx * 4);
+  return (v >= 100 ? Math.floor(v) : v >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(/\.0+$/,'') + KR_UNITS[uIdx];
+}
+let toastTm = null;
+function toast(msg){
+  const el = document.getElementById('toastBox');
+  if(!el) return;
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTm); toastTm = setTimeout(()=>el.classList.remove('on'), 2100);
+}
+function copyText(txt){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast('📋 클립보드에 복사되었습니다!');
+  }catch(e){ toast('복사 실패: 코드를 직접 선택해 복사해 주세요.'); }
+}
+
+/* =========================================================================
+   2. 핵심 무림 데이터 (12대 문파 · 전용 15등급 병기 · 30단계 경지 · 히든비기)
+   ========================================================================= */
+const WPN_META = {
+  sword:  {ic:'⚔️', pf:['목검','철검','청강검','백련검','매화검','자하검','청풍신검','낙영신검','태허선검','구천신검','매화절검','선제명검','태초신검','천지개벽검','창세매화검']},
+  taichi: {ic:'🗡️', pf:['송문검','청동검','진무검','삼청검','태극검','양의신검','칠성도검','현무신검','무극선검','태청신검','천존태극검','도제선검','혼원태극검','태초도검','창세태극검']},
+  staff:  {ic:'🦯', pf:['참나무곤','제미곤','숙철곤','항마곤','복마금곤','나한신곤','달마선곤','금강항마곤','보리신곤','대자대비곤','불타금강곤','여래신곤','무량수곤','태초불곤','창세항마곤']},
+  heavy:  {ic:'🗡️', pf:['둔철중검','흑철대검','파산중검','패왕대검','제왕중검','벽력중검','창궁대검','황룡제왕검','태산붕괴검','천하무적검','신성제왕검','천제대검','주재자대검','태초제왕검','창세제왕검']},
+  dagger: {ic:'🗡️', pf:['유엽비도','흑철비도','청사독도','추혼비도','만천비도','혈우비도','무영신도','독룡만천도','천라지망도','유령절명도','사신비도','천독신도','무간만천도','태초비도','창세만천도']},
+  fan:    {ic:'🪭', pf:['종이부채','대나무선','철골선','청풍선','학우선','백우선','오화신선','칠성우선','팔괘기문선','와룡신선','천기백우선','태허신선','선제팔괘선','태초천기선','창세백우선']},
+  twin:   {ic:'⚔️', pf:['청동쌍검','백은쌍검','원앙쌍검','유성쌍검','연환쌍검','화접쌍검','봉황쌍검','성하쌍검','두전성이검','천녀연환검','선황쌍검','일월연환검','은하쌍신검','태초연환검','창세연환검']},
+  bamboo: {ic:'🎋', pf:['청죽봉','고죽봉','취옥죽봉','쌍절죽봉','타구봉','청룡죽봉','취선타구봉','항룡신봉','개세신봉','구룡타구봉','천하개방봉','신룡취옥봉','혼돈타구봉','태초타구봉','창세타구봉']},
+  demonic:{ic:'🔪', pf:['흑철도','백골마도','수라마도','파천마도','천마도','멸세마도','무간천마도','구천마신도','심연천마도','마제군림도','혼돈천마도','태허마신도','종말천마도','태초천마도','창세천마도']},
+  blood:  {ic:'🩸', pf:['적철도','흡혈도','혈영도','화산혈도','혈마도','혈해마도','적월혈마도','아수라혈도','만고혈신도','혈제참마도','무간혈마도','진홍신마도','성혈마제검','태초혈마도','창세혈마도']},
+  spear:  {ic:'🔱', pf:['백랍창','한철창','설화창','빙백창','빙백신창','만년한빙창','극지신창','빙룡파천창','설제신창','절대영도창','북해신왕창','천빙선제창','영원빙결창','태초빙신창','창세빙백창']},
+  thunder:{ic:'⚡', pf:['청운검','자전검','벽력검','뇌전검','천뢰선검','구천신뢰검','자미천뢰검','뇌제선검','만뢰구절검','태허뇌신검','천벌신뢰검','선제뇌광검','주재천뢰검','태초천뢰검','창세천뢰검']}
+};
+
+const SECTS = [
+  {id:'jegal',  name:'제갈세가', col:'#a855f7', wpn:'fan',    desc:'기문팔괘 부적과 학깃털 백우선으로 천기를 조율하는 지략 명가', spec:'무공쿨감 +18% · 무공피해 +30% · 영석/은자 +25%', b:{cdr:.18,skDmg:.30,eco:.25}, sk:['팔괘기문진','동남풍소환','칠성속명등','와룡천기파']},
+  {id:'hwasan', name:'화산파',   col:'#f43f5e', wpn:'sword',  desc:'만개하는 매화검기로 적의 급소를 꿰뚫는 정파 제일 검문', spec:'치명피해 +45% · 공속 +12%', b:{crD:.45,spd:.12}, sk:['매화삼弄','이십사수매화검','자하검기폭','암향표류절검']},
+  {id:'mudang', name:'무당파',   col:'#38bdf8', wpn:'taichi', desc:'유능제강의 태극신공과 심오한 도력으로 만물을 제압하는 선문', spec:'수련치 +30% · 최종피해 +20%', b:{qi:.30,dmg:.20}, sk:['태극검원','양의무극진','진무칠절검','삼청만상귀원']},
+  {id:'sorim',  name:'소림사',   col:'#f59e0b', wpn:'staff',  desc:'금강불괴의 육신과 항마곤법으로 마도를 파하는 무림 태산북두', spec:'최대체력 +50% · 보스피해 +30%', b:{hp:.50,boss:.30}, sk:['나한항마곤','대력금강장','사자후진언','여래신장강림']},
+  {id:'namgung',name:'남궁세가', col:'#eab308', wpn:'heavy',  desc:'패도적인 제왕중검과 창궁검기로 전장을 가르는 검중제왕', spec:'최종공격 +28% · 방어관통 +25%', b:{atk:.28,prc:.25}, sk:['제왕일검','창궁벽력참','황룡패천검','천하무쌍제왕검']},
+  {id:'sacheon',name:'사천당가', col:'#22c55e', wpn:'dagger', desc:'보이지 않는 만천화우 비도와 극독으로 순식간에 숨통을 끊는 세가', spec:'공속 +25% · 평타연격 +20%', b:{spd:.25,dbl:.20}, sk:['독릉비도','추혼탈명표','만천화우','무영사신절기']},
+  {id:'moyong', name:'모용세가', col:'#ec4899', wpn:'twin',   desc:'유려한 연환쌍검과 두전성이 비기로 적의 허점을 가르는 명문', spec:'평타연격 +22% · 치명피해 +35%', b:{dbl:.22,crD:.35}, sk:['유성연환검','접무쌍검식','참룡유성우','두전성이진결']},
+  {id:'gaebang',name:'개방',     col:'#84cc16', wpn:'bamboo', desc:'호방한 취옥 타구봉과 항룡십팔장으로 천하를 누비는 대방파', spec:'은자획득 +40% · 일섬피해 +35%', b:{eco:.40,ils:.35}, sk:['타구봉법','취선광풍격','견룡재전','항룡십팔장']},
+  {id:'magyo',  name:'마교',     col:'#ef4444', wpn:'demonic',desc:'절대적인 천마신공과 흑염 마기로 천하를 무릎 꿇리는 십만대산 패자', spec:'최종공격 +35% · 치명피해 +40%', b:{atk:.35,crD:.40}, sk:['흑염마도참','천마폭보','아수라멸세참','천마군림신공']},
+  {id:'hyeolgyo',name:'혈교',    col:'#dc2626', wpn:'blood',  desc:'적의 생혈을 흡수해 불사의 마위를 떨치는 금기된 진홍 마문', spec:'기본흡혈 +4% · 보스피해 +35%', b:{vamp:.04,boss:.35}, sk:['혈영참','흡성혈무','혈해수라옥','혈마만고독존']},
+  {id:'binggung',name:'북해빙궁',col:'#06b6d4', wpn:'spear',  desc:'만년한빙의 냉기와 빙백신창으로 시공마저 얼려버리는 북해 절대궁', spec:'무공피해 +35% · 적공속둔화 +20%', b:{skDmg:.35,slow:.20}, sk:['설화육출창','한빙결계','빙룡승천파','절대영도빙옥']},
+  {id:'gonryun',name:'곤륜파',   col:'#6366f1', wpn:'thunder',desc:'서역 영봉의 구천신뢰를 검 끝에 담아 심판하는 뇌전 선문', spec:'치명피해 +30% · 방어관통 +30%', b:{crD:.30,prc:.30}, sk:['운룡구현','벽력섬전검','구천신뢰인','만뢰천벌강림']}
+];
+
+/* 30단계 경지 일람 (삼류무사 ~ 창세신경) */
+const REALMS = [
+  '삼류무사','이류무사','일류무사','절정고수','초절정',
+  '화경','현경','생사경','자연경','공허경',
+  '태허경','통현경','등봉조극','입신지경','천인합일',
+  '반선경','지선경','천선경','금선경','태을금선',
+  '대라금선','선왕경','선제경','반신경','진신경',
+  '천신경','신왕경','신제경','태초신경','창세신경'
+];
+
+const REALM_EVO_LIST = [
+  {r:3,  nm:'4경 절정고수', desc:'양어깨 황금 견갑 착용 & 호신 진기 불꽃 발현'},
+  {r:4,  nm:'5경 초절정',   desc:'문파 전용 병기에 타오르는 검강(罡氣) 오라 개방'},
+  {r:5,  nm:'6경 화경',     desc:'공중 부양 시작 + 등 뒤 신광 법륜 + 선녀 비단띠(천의) + 발밑 팔괘진'},
+  {r:7,  nm:'8경 생사경',   desc:'주변을 공전하는 음양 호신 보주 2구 발현'},
+  {r:10, nm:'11경 태허경',  desc:'등 뒤 반투명 2익(二翼) 영기 날개 및 전류 스파크 개방'},
+  {r:12, nm:'13경 등봉조극',desc:'찬란한 4익(四翼) 영기 날개 및 머리 위 삼화취정 보주 개방'},
+  {r:14, nm:'15경 천인합일',desc:'등 뒤 거대 [각진 역삼각 천신 갑주 수호 법상] 현현!'},
+  {r:15, nm:'16경 반선경',  desc:'선계의 6익(六翼) 황금·비취 선익 & 이중 대법륜 진화'},
+  {r:20, nm:'21경 대라금선',desc:'성좌(별자리) 궤도진 & 삼중 신성 법륜 완성'},
+  {r:24, nm:'25경 진신경',  desc:'8익(八翼) 신성 날개 + 수호 천신 법상 좌우 쌍신검 무장'},
+  {r:28, nm:'29경 태초신경',desc:'일월성신 태초 보주 & 태초 황금 신위 오라 발현'},
+  {r:29, nm:'30경 창세신경',desc:'궁극의 10익(十翼) 무지개 프리즘 창세신익 & 창세 천신 완성!'}
+];
+
+const SLOTS = [
+  {id:'wpn', nm:'무기', ic:'⚔️', st:'최종 공격력 증폭', pf:WPN_META.sword.pf},
+  {id:'arm', nm:'갑옷', ic:'🥋', st:'최대 체력 증폭',   pf:['무명도복','가죽갑주','청동갑옷','백련전포','현철갑주','금사전포','자하보갑','빙잠신갑','용린보갑','현무신갑','금강불괴갑','선제성갑','천신전갑','태초신갑','창세신갑']},
+  {id:'hlm', nm:'투구', ic:'🪖', st:'치명타 피해 증가', pf:['무명두건','가죽투구','청동투구','백련관','현철투구','자금관','봉황익관','성진보관','용왕금관','태허선관','통천신관','선제면류관','천신제관','태초성관','창세신관']},
+  {id:'sho', nm:'신발', ic:'👢', st:'공격속도·연격 증가',pf:['짚신','가죽장화','경공화','질풍화','답설무흔화','청운보화','유성신화','축지선화','순풍신행화','어검비행화','태허선리','선제운리','천신풍화','태초신리','창세신화']},
+  {id:'rng', nm:'반지', ic:'💍', st:'보스피해·관통 증가',pf:['구리반지','백은반지','청옥반지','홍옥가락지','금강지환','용안지환','칠성보환','태극신환','성진가락지','천기보환','제왕옥환','선제신환','천신권능환','태초신환','창세신환']},
+  {id:'amu', nm:'옥패', ic:'📿', st:'은자·수련·영석 증가',pf:['나무패','청석패','백옥패','비취옥패','쌍어옥패','호박보패','양의옥패','봉황신패','용문성패','천기옥패','태허선패','선제성패','천신보패','태초신패','창세옥패']}
+];
+const TIER_COL = ['#94a3b8','#cbd5e1','#4ade80','#22c55e','#38bdf8','#0ea5e9','#a855f7','#9333ea','#ec4899','#f43f5e','#f59e0b','#eab308','#facc15','#2dd4bf','#fde047'];
+
+const HIDDEN_SKILLS = [
+  {pt:10,  id:'vamp',   ic:'🩸', nm:'혈마흡성공', desc:'모든 공격 적중 시 피해량의 6%만큼 생명력 즉시 흡혈'},
+  {pt:30,  id:'clone',  ic:'👥', nm:'환영분신술', desc:'20초마다 10초간 환영분신 소환 (본체 75% 화력 2인 협공 & 평타 파갑·일섬 가속!)'},
+  {pt:70,  id:'thunder',ic:'⚡', nm:'천뢰강림',   desc:'6초마다 적 머리 위에 구천신뢰 낙뢰 (공격력 850% 피해 + 0.7초 감전)'},
+  {pt:150, id:'freeze', ic:'⏳', nm:'시공정지',   desc:'14초마다 2.5초간 적 시간 완전 동결 & 동결 중 받는 피해 +35%'},
+  {pt:300, id:'swords', ic:'🔥', nm:'만검귀종',   desc:'10초마다 하늘에서 신검 6자루 폭격 (총 공격력 1,800% 광역 절멸)'},
+  {pt:600, id:'genesis',ic:'🌌', nm:'창세군림',   desc:'최종 공격력 영구 x1.6배 증폭 & 전생 수호 영혼 공격속도 2배 각성'}
+];
+
+const BEASTS = [
+  {id:0, ic:'🐉', nm:'청룡', desc:'최종 공격력 +12% / Lv', base:120, mul:1.38},
+  {id:1, ic:'🐯', nm:'백호', desc:'치명타 피해 +22% / Lv', base:110, mul:1.36},
+  {id:2, ic:'🦅', nm:'주작', desc:'모든 무공 피해 +18% / Lv', base:130, mul:1.38},
+  {id:3, ic:'🐢', nm:'현무', desc:'최대 체력 +18% / Lv',   base:100, mul:1.35},
+  {id:4, ic:'🦌', nm:'기린', desc:'은자·수련치 +10%, 영석 +3% / Lv', base:150, mul:1.42}
+];
+
+const CHAPTERS = ['청산녹림','취죽림','단풍협곡','낙하강변','황사대막','흑풍채','만년설봉','독룡담','혈마곡','천마신궁','태허선계','창세천궁'];
+const COUPONS = {
+  'MURIM2026': {gem:3000, qi:5000, msg:'강호 입문 축하 영석 3,000 + 수련치 5,000!'},
+  'JEGAL777':  {gem:5000, qi:12000,msg:'와룡 선생의 선물! 영석 5,000 + 수련치 1.2만!'},
+  'GENESIS30': {gem:8000, qi:30000,msg:'30경지 창세 기념! 영석 8,000 + 수련치 3만!'},
+  'SONCHANHO': {gem:10000,qi:50000,msg:'전설의 대협 특전! 영석 10,000 + 수련치 5만!'}
+};
+
+/* =========================================================================
+   3. 게임 상태 초기화 및 밸런스 수식
+   ========================================================================= */
+function defState(){
+  const inv={}, eq={}, slotEnh={}, newTier={};
+  SLOTS.forEach(s=>{ inv[s.id]=Array(15).fill(0); eq[s.id]=-1; slotEnh[s.id]=0; newTier[s.id]=-1; });
+  inv.wpn[0] = 1; eq.wpn = 0; // 기본 입문 무기 1자루 지급 (도감 등재)
+  return {
+    started:false, uid:'M'+Math.random().toString(36).slice(2,7).toUpperCase(),
+    name:'손찬호', sect:'jegal',
+    gld:500, gem:2000, qi:0,
+    stg:1, maxStg:1, wave:0, autoStg:true, autoSk:true,
+    rlm:0, tower:1,
+    rebirth:0, rbCnt:0, maxRbStg:0,
+    soulAtk:0, soulSect:'jegal', soulRlm:0,
+    alchCnt:0, usedCoupons:[], dngCd:{gld:0,gem:0}, friends:[],
+    upg:{atk:1, hp:1, crR:0, crD:0, spd:0, prc:0},
+    sk:[1,1,0,0], bst:[0,0,0,0,0],
+    inv, eq, slotEnh, newTier, ts:Date.now()
+  };
+}
+
+let G = defState();
+let curTab = 'train', buyMul = 1, selEqSlot = 'wpn', pvSectId = 'jegal', pvRlm = 0, resetArmTm = 0;
+
+function loadGame(){
+  const raw = sGet(SAVE_KEY);
+  if(!raw) return;
+  try{
+    const d = JSON.parse(raw);
+    const base = defState();
+    G = Object.assign(base, d);
+    G.upg = Object.assign(base.upg, d.upg||{});
+    G.dngCd = Object.assign(base.dngCd, d.dngCd||{});
+    G.rlm = Math.max(0, Math.min(REALMS.length-1, G.rlm||0));
+    SLOTS.forEach(s=>{
+      if(!Array.isArray(G.inv[s.id]) || G.inv[s.id].length<15) G.inv[s.id]=Array(15).fill(0);
+      if(typeof G.eq[s.id]!=='number') G.eq[s.id]=-1;
+      if(typeof G.slotEnh[s.id]!=='number') G.slotEnh[s.id]=0;
+      if(typeof G.newTier[s.id]!=='number') G.newTier[s.id]=-1;
+    });
+  }catch(e){ G = defState(); }
+}
+function saveGame(){ G.ts = Date.now(); sSet(SAVE_KEY, JSON.stringify(G)); }
+
+function getSect(id){ return SECTS.find(s=>s.id===(id||G.sect)) || SECTS[0]; }
+function heroTitle(){ return getSect().name + ' ' + ((G.name||'').trim()||'손찬호'); }
+function wpnMeta(sectId){ return WPN_META[getSect(sectId).wpn] || WPN_META.sword; }
+function slotIcon(sl){ return sl.id==='wpn' ? wpnMeta().ic : sl.ic; }
+function itemName(sl, tier){
+  const s = getSect();
+  const arr = sl.id==='wpn' ? wpnMeta().pf : sl.pf;
+  return (tier===14 ? s.name.slice(0,2)+' ' : '') + (arr[tier] || arr[0]);
+}
+function applyTheme(){
+  const s = getSect();
+  document.documentElement.style.setProperty('--sc', s.col);
+  document.documentElement.style.setProperty('--sb', colA(s.col, 0.2));
+}
+function realmReq(r){ return Math.floor(1200 * Math.pow(3.15, r)); }
+function stageGold(stg){ return Math.floor(28 * Math.pow(1.24, stg - 1) * (1 + stg * 0.12)); }
+function stageEnemyHp(stg, isBoss){
+  const base = Math.floor(95 * Math.pow(1.255, stg - 1) * (1 + stg * 0.15));
+  return isBoss ? Math.floor(base * 7.5) : base;
+}
+function stageEnemyAtk(stg, isBoss){
+  const base = Math.floor(9 * Math.pow(1.21, stg - 1));
+  return isBoss ? Math.floor(base * 2.1) : base;
+}
+
+function calcRbGain(){
+  if(G.stg < 10) return {pts:0, gems:0, tag:'제 10관문(1-10) 도달 시 윤회전생 해금'};
+  const raw = Math.sqrt(G.stg - 9) * 14;
+  const rec = G.maxRbStg || 0;
+  let mul = 1, tag = '최고 환생 관문 돌파 (100% 지급)';
+  if(rec > 0 && G.stg <= rec){ mul = 0.55; tag = '기존 최고('+rec+'관문) 이하 구간 (55% 지급)'; }
+  else if(rec > 0 && G.stg >= rec + 5){ mul = 1.35; tag = '신기록 +5관문 돌파 보너스 (135% 지급!)'; }
+  const dim = 1 + (G.rebirth || 0) / 600;
+  const pts = Math.max(1, Math.floor((raw * mul) / dim));
+  return {pts, gems: pts * 45, tag};
+}
+
+function hasHidden(id){
+  const h = HIDDEN_SKILLS.find(x=>x.id===id);
+  return h ? (G.rebirth >= h.pt) : false;
+}
+
+/* 종합 전투 스탯 계산 (장비·신수 과잉 인플레이션 억제 + 평타·환생 조화) */
+function calcStats(){
+  const s = getSect(), sb = s.b || {};
+  const eqv = {wpn:1, arm:1, hlm:0, sho:0, rng:0, amu:0, amuGem:0};
+  SLOTS.forEach(sl=>{
+    const ei = G.eq[sl.id], enh = 1 + (G.slotEnh[sl.id]||0) * 0.08;
+    let codexCnt = 0;
+    for(let t=0;t<15;t++) if((G.inv[sl.id][t]||0) >= 1) codexCnt++;
+    const codexMul = 1 + codexCnt * 0.04; // 도감 1개당 보유 시너지 +4%
+    if(sl.id==='wpn'){
+      const v = ei>=0 ? Math.pow(1.44, ei + 1) * enh : 1;
+      eqv.wpn = v * codexMul;
+    }else if(sl.id==='arm'){
+      const v = ei>=0 ? Math.pow(1.42, ei + 1) * enh : 1;
+      eqv.arm = v * codexMul;
+    }else if(sl.id==='hlm'){
+      eqv.hlm = (ei>=0 ? (ei+1)*0.22*enh : 0) + codexCnt*0.04;
+    }else if(sl.id==='sho'){
+      eqv.sho = (ei>=0 ? (ei+1)*0.025 : 0) + codexCnt*0.005;
+    }else if(sl.id==='rng'){
+      eqv.rng = (ei>=0 ? (ei+1)*0.14*enh : 0) + codexCnt*0.03;
+    }else if(sl.id==='amu'){
+      eqv.amu = (ei>=0 ? (ei+1)*0.12*enh : 0) + codexCnt*0.03;
+      eqv.amuGem = (ei>=0 ? (ei+1)*0.04 : 0) + codexCnt*0.01;
+    }
+  });
+
+  const baseAtk = 14 + (G.upg.atk - 1) * 9 * Math.pow(1.065, Math.floor(G.upg.atk / 12));
+  const baseHp  = 120 + (G.upg.hp - 1) * 65 * Math.pow(1.062, Math.floor(G.upg.hp / 12));
+  const rlmMul  = Math.pow(1.36, G.rlm);
+  const twMul   = 1 + (G.tower - 1) * 0.08;
+  const rbMul   = 1 + G.rebirth * 0.045;
+  const bstAtk  = 1 + (G.bst[0]||0) * 0.12;
+  const bstHp   = 1 + (G.bst[3]||0) * 0.18;
+  const genMul  = hasHidden('genesis') ? 1.6 : 1;
+
+  const atk = Math.max(1, Math.floor(baseAtk * eqv.wpn * rlmMul * twMul * rbMul * bstAtk * (1 + (sb.atk||0)) * (1 + (sb.dmg||0)) * genMul));
+  const hp  = Math.max(50, Math.floor(baseHp * eqv.arm * rlmMul * twMul * rbMul * bstHp * (1 + (sb.hp||0))));
+  const crR = Math.min(100, 5 + (G.upg.crR||0) * 0.5); // 수련 전용 최대 100% (Lv.190)
+  const crD = 1.5 + (G.upg.crD||0)*0.06 + eqv.hlm + (G.bst[1]||0)*0.22 + G.rebirth*0.03 + (sb.crD||0);
+  const spd = Math.min(5.5, (1.15 + (G.upg.spd||0)*0.024) * (1 + eqv.sho + (sb.spd||0)));
+  const prc = (G.upg.prc||0)*0.015 + eqv.rng*0.5 + (sb.prc||0);
+  const bossDmg = 1 + eqv.rng + G.rebirth*0.02 + (sb.boss||0);
+  const skDmg = (1 + (G.bst[2]||0)*0.18 + (sb.skDmg||0));
+  const cdr = Math.min(0.55, (sb.cdr||0));
+  const dblChance = Math.min(0.65, 0.15 + eqv.sho*0.6 + (sb.dbl||0));
+  const ilseomMul = 1 + (sb.ils||0);
+  const vamp = (sb.vamp||0) + (hasHidden('vamp') ? 0.06 : 0);
+  const ecoMul = (1 + eqv.amu + (G.bst[4]||0)*0.10 + G.rlm*0.12 + G.rebirth*0.02 + (sb.eco||0));
+  const qiMul  = (1 + eqv.amu + (G.bst[4]||0)*0.10 + G.rlm*0.12 + G.rebirth*0.02 + (sb.qi||0));
+  const gemMul = (1 + eqv.amuGem + (G.bst[4]||0)*0.03 + G.rebirth*0.008 + (sb.eco||0)*0.4);
+  const cp = Math.floor(atk * (1 + (crR/100)*(crD-1)) * spd * (1 + prc*0.4) * bossDmg + hp * 0.22 + (G.soulAtk||0)*1.5);
+
+  return {atk, hp, crR, crD, spd, prc, bossDmg, skDmg, cdr, dblChance, ilseomMul, vamp, ecoMul, qiMul, gemMul, cp, slow:sb.slow||0};
+}
+
+/* =========================================================================
+   4. 실시간 전투 엔진 & 2.5D 무협 그래픽 렌더러
+   ========================================================================= */
+const B = {
+  hHp:120, hMax:120, eHp:100, eMax:100, eAtk:10, eNm:'청산 산적', isBoss:false, eType:0,
+  atkTm:0, eAtkTm:0, soulTm:0, skCd:[0,0,0,0],
+  basicCnt:0, brkStacks:0,
+  cloneLeft:0, cloneCd:4, thCd:3, frzCd:6, frzLeft:0, swdCd:5,
+  heroAnim:0, enAnim:0, pillarTm:0,
+  projs:[], slashes:[], fx:[], floats:[]
+};
+
+const ENEMY_TYPES = [
+  {nm:'청산 산적', skin:'#e2b494', robe:'#6b4423', acc:'#dc2626', hat:'band'},
+  {nm:'흑의 자객', skin:'#d6b8a2', robe:'#1e293b', acc:'#9333ea', hat:'mask'},
+  {nm:'부적 강시', skin:'#93c5fd', robe:'#1e1b4b', acc:'#facc15', hat:'jiangshi'},
+  {nm:'철갑 창병', skin:'#d9a986', robe:'#334155', acc:'#ef4444', hat:'helm'},
+  {nm:'혈마 광신도',skin:'#fecdd3',robe:'#450a0a', acc:'#f43f5e', hat:'hood'}
+];
+const BOSS_NAMES = ['흑풍채 대두목','백골강시왕','혈마대장로','만독마군','심마대마왕','구천마제'];
+
+function spawnEnemy(forceBoss){
+  const S = calcStats();
+  B.hMax = S.hp; if(B.hHp > B.hMax || B.hHp <= 0) B.hHp = B.hMax;
+  B.isBoss = !!forceBoss || (G.wave >= 5 && G.autoStg);
+  B.eMax = stageEnemyHp(G.stg, B.isBoss);
+  B.eHp  = B.eMax;
+  B.eAtk = stageEnemyAtk(G.stg, B.isBoss);
+  B.brkStacks = 0;
+  B.eType = (G.stg + G.wave) % ENEMY_TYPES.length;
+  B.eNm = B.isBoss ? ('💀 ' + BOSS_NAMES[Math.floor((G.stg-1)/5) % BOSS_NAMES.length] + ' (Lv.'+G.stg+')') : (ENEMY_TYPES[B.eType].nm + ' Lv.' + G.stg);
+}
+
+function addFloat(x, y, txt, col, big){
+  if(B.floats.length > 26) B.floats.shift();
+  B.floats.push({x, y, txt, col, big:!!big, t:0, dur:0.85});
+}
+function addFx(x, y, col, r, type){
+  if(B.fx.length > 24) B.fx.shift();
+  B.fx.push({x, y, col, r:r||34, type:type||'ring', t:0, dur:0.42});
+}
+
+function dealDamageToEnemy(rawDmg, label, col, isSkill){
+  if(B.eHp <= 0) return;
+  const S = calcStats();
+  const isCrit = Math.random()*100 < S.crR;
+  const brkMul = 1 + B.brkStacks * 0.05;
+  const frzMul = B.frzLeft > 0 ? 1.35 : 1;
+  const bMul   = B.isBoss ? S.bossDmg : 1;
+  const pMul   = 1 + S.prc * 0.35;
+  let dmg = Math.max(1, Math.floor(rawDmg * (isCrit ? S.crD : 1) * brkMul * frzMul * bMul * pMul));
+  B.eHp = Math.max(0, B.eHp - dmg);
+  B.enAnim = 0.22;
+
+  if(S.vamp > 0 && B.hHp < B.hMax){
+    B.hHp = Math.min(B.hMax, B.hHp + Math.max(1, Math.floor(dmg * S.vamp)));
+  }
+
+  const cv = document.getElementById('battleCv');
+  const w = cv ? cv.clientWidth : 400;
+  const ex = w * 0.73 + (Math.random()-0.5)*28;
+  const ey = 104 + (Math.random()-0.5)*26;
+  const prefix = label ? label + ' ' : (isCrit ? '💥치명 ' : '');
+  addFloat(ex, ey, prefix + fmt(dmg), col || (isCrit ? '#fde047' : '#f8fafc'), isCrit || !!label);
+  addFx(w*0.73, 128, col || getSect().col, isSkill ? 46 : 26, 'ring');
+
+  if(B.eHp <= 0) onEnemyKilled();
+}
+
+function onEnemyKilled(){
+  const S = calcStats();
+  const mult = B.isBoss ? 5.5 : 1;
+  const gGain = Math.max(1, Math.floor(stageGold(G.stg) * mult * S.ecoMul));
+  const qGain = Math.max(1, Math.floor((8 + G.stg * 3.8) * mult * S.qiMul));
+  const gemChance = B.isBoss ? 1 : 0.28;
+  let mGain = 0;
+  if(Math.random() < gemChance){
+    mGain = Math.max(1, Math.floor((B.isBoss ? 18 + G.stg*1.2 : 3 + G.stg*0.22) * S.gemMul));
+    G.gem += mGain;
+  }
+  G.gld += gGain; G.qi += qGain;
+
+  // 장비 드랍 확률 (일반 14%, 보스 100%)
+  if(B.isBoss || Math.random() < 0.14){
+    const sl = SLOTS[Math.floor(Math.random()*SLOTS.length)];
+    const maxDrop = Math.min(11, Math.floor((G.stg - 1) / 14));
+    const tier = Math.min(maxDrop, Math.floor(Math.pow(Math.random(), 2.2) * (maxDrop + 1)));
+    gainEquipItem(sl.id, tier, 1, false);
+  }
+
+  if(B.isBoss){
+    toast('🏆 제 '+G.stg+'관문 보스 격파! 다음 관문 진격!');
+    G.stg++;
+    if(G.stg > G.maxStg) G.maxStg = G.stg;
+    G.wave = 0;
+    B.hHp = B.hMax;
+  }else{
+    G.wave = Math.min(5, G.wave + 1);
+  }
+  spawnEnemy(false);
+  updateHeaderUI();
+}
+
+function performBasicAttack(fromClone){
+  const S = calcStats();
+  const s = getSect();
+  if(!fromClone) B.heroAnim = 1;
+  const scale = fromClone ? 0.75 : 1;
+  B.slashes.push({t:0, dur:0.25, col: fromClone ? '#c084fc' : s.col, yOff: fromClone ? -10 : 0});
+
+  // 파갑 중첩 (최대 10중첩 = 적 받는 피해 +50%)
+  B.brkStacks = Math.min(10, B.brkStacks + 1);
+  B.basicCnt++;
+
+  dealDamageToEnemy(S.atk * scale, fromClone ? '👥분신' : '', fromClone ? '#e9d5ff' : '', false);
+
+  // 평타 연격 판정
+  if(Math.random() < S.dblChance && B.eHp > 0){
+    dealDamageToEnemy(S.atk * 0.75 * scale, '⚡연격', '#7dd3fc', false);
+  }
+
+  // 매 5번째 평타마다 [일섬] 발동: 적 최대체력 3.5% 비례 피해(보스 상한 25x공격력) + 모든 무공 쿨 0.5초 단축!
+  if(B.basicCnt >= 5){
+    B.basicCnt = 0;
+    for(let i=0;i<4;i++) B.skCd[i] = Math.max(0, B.skCd[i] - 0.5);
+    if(B.eHp > 0){
+      const hpPctDmg = B.eMax * 0.035 * S.ilseomMul;
+      const cap = B.isBoss ? S.atk * 25 * S.ilseomMul : hpPctDmg;
+      const bonus = Math.max(S.atk * 2.4, Math.min(hpPctDmg, cap));
+      B.eHp = Math.max(0, B.eHp - Math.floor(bonus));
+      const cv = document.getElementById('battleCv');
+      const w = cv ? cv.clientWidth : 400;
+      addFloat(w*0.73, 76, '⚡일섬! +' + fmt(bonus), '#38bdf8', true);
+      addFx(w*0.73, 122, '#38bdf8', 54, 'slash');
+      if(B.eHp <= 0) onEnemyKilled();
+    }
+  }
+}
+
+const SK_BASE_CD  = [4.5, 7.5, 11.0, 16.0];
+const SK_BASE_MUL = [3.4, 6.2, 10.5, 18.0];
+function castSkill(idx){
+  const lv = G.sk[idx] || 0;
+  if(lv <= 0 || B.skCd[idx] > 0 || B.eHp <= 0) return;
+  const S = calcStats();
+  const s = getSect();
+  B.skCd[idx] = SK_BASE_CD[idx] * (1 - S.cdr);
+  B.heroAnim = 1;
+  const mult = SK_BASE_MUL[idx] * (1 + (lv - 1) * 0.22) * S.skDmg;
+  const cv = document.getElementById('battleCv');
+  const w = cv ? cv.clientWidth : 400;
+  B.projs.push({x:w*0.30, y:122, tx:w*0.73, ty:122, spd:680, col:s.col, kind:s.wpn, dmg:S.atk*mult, nm:'✨'+s.sk[idx]});
+}
+
+function fireTapProj(){
+  if(B.eHp <= 0) return;
+  const S = calcStats(), s = getSect();
+  const cv = document.getElementById('battleCv');
+  const w = cv ? cv.clientWidth : 400;
+  B.heroAnim = 0.7;
+  B.projs.push({x:w*0.30, y:126, tx:w*0.73, ty:124, spd:760, col:s.col, kind:s.wpn, dmg:S.atk*1.25, nm:''});
+}
+
+/* =========================================================================
+   5. 클래식 2.5D 무협 캐릭터 / 30경지 진화 / 몬스터 / 숲길 전장 드로잉
+   ========================================================================= */
+function rRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function drawSceneBg(ctx, w, h, stg, t){
+  const ch = Math.floor((stg - 1) / 10) % 6;
+  const palettes = [
+    {grass1:'#3d6b2c', grass2:'#284b1d', road1:'#b89464', road2:'#927044', bush:'#22471b'},
+    {grass1:'#2b6b58', grass2:'#194539', road1:'#9ca88e', road2:'#738067', bush:'#163b30'},
+    {grass1:'#6e4927', grass2:'#472d16', road1:'#c2986b', road2:'#946d44', bush:'#592b18'},
+    {grass1:'#6d8299', grass2:'#47596e', road1:'#cbd5e1', road2:'#94a3b8', bush:'#334155'},
+    {grass1:'#422026', grass2:'#291116', road1:'#6e474b', road2:'#4a2c30', bush:'#3b0f18'},
+    {grass1:'#2c285c', grass2:'#19163b', road1:'#a5b4fc', road2:'#6366f1', bush:'#312e81'}
+  ];
+  const P = palettes[ch];
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, P.grass2); g.addColorStop(0.45, P.grass1); g.addColorStop(1, P.grass2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+  // 2.5D 황토 흙길 (대각 입체 질감)
+  ctx.fillStyle = P.road2;
+  ctx.beginPath();
+  ctx.moveTo(0, h*0.54); ctx.quadraticCurveTo(w*0.5, h*0.48, w, h*0.55);
+  ctx.lineTo(w, h*0.86); ctx.quadraticCurveTo(w*0.5, h*0.81, 0, h*0.85);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = P.road1;
+  ctx.beginPath();
+  ctx.moveTo(0, h*0.56); ctx.quadraticCurveTo(w*0.5, h*0.50, w, h*0.57);
+  ctx.lineTo(w, h*0.83); ctx.quadraticCurveTo(w*0.5, h*0.78, 0, h*0.82);
+  ctx.closePath(); ctx.fill();
+
+  // 잔돌 & 풀 패치
+  ctx.fillStyle = 'rgba(0,0,0,0.14)';
+  for(let i=0;i<9;i++){
+    ctx.beginPath(); ctx.ellipse((i*61 + 25)%w, h*0.67 + (i%3)*11, 8 + (i%4)*3, 3.2, 0, 0, Math.PI*2); ctx.fill();
+  }
+
+  // 상단 나무 기둥 + 잎사귀 수풀 + 빨간 점박이 버섯 (2.5D 레퍼런스 감성)
+  const bushX = [28, 108, w*0.48, w*0.76, w-26];
+  bushX.forEach((bx, idx)=>{
+    ctx.fillStyle = '#3e2723'; ctx.strokeStyle = '#161113'; ctx.lineWidth = 1.5;
+    ctx.fillRect(bx-6, 10, 12, 36); ctx.strokeRect(bx-6, 10, 12, 36);
+    const sway = Math.sin(t*1.6 + idx)*2;
+    [[-16,36,18],[15,38,16],[0,28,22],[-8,18,17],[10,20,16]].forEach(c=>{
+      ctx.fillStyle = P.bush;
+      ctx.beginPath(); ctx.arc(bx+c[0]+sway, c[1], c[2], 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(134,239,172,0.18)';
+      ctx.beginPath(); ctx.arc(bx+c[0]+sway-3, c[1]-4, c[2]*0.6, 0, Math.PI*2); ctx.fill();
+    });
+  });
+
+  // 붉은 점박이 버섯 2송이
+  [[68, h*0.49, 1], [82, h*0.51, 0.78]].forEach(m=>{
+    ctx.save(); ctx.translate(m[0], m[1]); ctx.scale(m[2], m[2]);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#161113';
+    ctx.fillStyle = '#fef3c7'; rRect(ctx, -4, 0, 8, 9, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(0, 1, 10, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    [[-4,-4,2],[3,-5,2.2],[0,-2,1.6]].forEach(d=>{ ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, Math.PI*2); ctx.fill(); });
+    ctx.restore();
+  });
+}
+
+/* 12대 문파 고유 2.5D 협객 & 30단계 경지 외형 진화 통합 드로잉 */
+function drawHero(ctx, x, y, sc, sectId, rlm, t, atkP, mode){
+  const s = getSect(sectId);
+  const isGhost = mode === 'ghost', isClone = mode === 'clone';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  if(isGhost) ctx.globalAlpha = 0.58;
+  if(isClone) ctx.globalAlpha = 0.82;
+
+  const hover = (rlm >= 5 || isGhost) ? Math.sin(t * 3.2) * 5 - 6 : Math.abs(Math.sin(t * 4)) * -1.5;
+
+  // 1) 지면 그림자 & 경지 팔괘/성좌 마법진 (화경 이상)
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 22, 6.5, 0, 0, Math.PI*2); ctx.fill();
+
+  if(rlm >= 5 && !isClone){
+    ctx.save();
+    ctx.translate(0, 2); ctx.scale(1, 0.32); ctx.rotate(t * 1.1);
+    const rad = rlm >= 20 ? 48 : 38;
+    ctx.strokeStyle = rlm >= 28 ? 'hsla('+((t*80)%360)+',95%,68%,0.85)' : colA(s.col, 0.78);
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, rad*0.72, 0, Math.PI*2); ctx.stroke();
+    for(let i
