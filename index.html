@@ -103,9 +103,9 @@
   .newb{position:absolute;top:2px;right:2px;font-size:7px;font-weight:900;padding:0 3px;border-radius:4px;background:#e11d48;color:#fff;animation:pulse .9s infinite alternate}
   @keyframes pulse{from{transform:scale(.94)}to{transform:scale(1.08)}}
 
-  /* 하단 탭바 */
-  .nav{display:grid;grid-template-columns:repeat(5,1fr);background:#090e1b;border-top:1px solid #1e2c4a;flex-shrink:0}
-  .nbtn{padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:900;color:#64748b;background:transparent}
+  /* 하단 탭바 (6탭: 수련·무공·장비·코스튬·경지·비경) */
+  .nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#090e1b;border-top:1px solid #1e2c4a;flex-shrink:0}
+  .nbtn{padding:6px 1px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9.5px;font-weight:900;color:#64748b;background:transparent;white-space:nowrap}
   .nbtn.on{color:#facc15;background:rgba(250,204,21,.08);border-top:2px solid #facc15}
   .nbtn i{font-style:normal;font-size:14px}
 
@@ -192,6 +192,7 @@
     <button class="nbtn on" id="nav_train" onclick="setTab('train')"><i>💪</i><span>수련</span></button>
     <button class="nbtn" id="nav_skill" onclick="setTab('skill')"><i>📜</i><span>무공</span></button>
     <button class="nbtn" id="nav_equip" onclick="setTab('equip')"><i>⚔️</i><span>장비</span></button>
+    <button class="nbtn" id="nav_costume" onclick="setTab('costume')"><i>👘</i><span>코스튬</span></button>
     <button class="nbtn" id="nav_realm" onclick="setTab('realm')"><i>🐉</i><span>경지·환생</span></button>
     <button class="nbtn" id="nav_dungeon" onclick="setTab('dungeon')"><i>⛩️</i><span>비경</span></button>
   </nav>
@@ -340,20 +341,20 @@ function copyText(txt, okMsg){
 /* =========================================================================
    2. 12대 문파(전면 밸런스 패치) · 30경지 · 300~6000pt 20단계 히든 스킬 DB
    ========================================================================= */
-const EQ_TIERS = 25;
+const EQ_TIERS = 45;
 const WPN_META = {
-  sword:  {ic:'⚔️', pf:['목검','철검','청강검','백련검','매화검','자하검','청풍신검','낙영신검','태허선검','구천신검','매화절검','선제명검','태초신검','천지개벽검','창세매화검','혼원매화검','홍몽신검','윤회선검','성운절검','차원파공검','영겁신검','천도심판검','초월신검','무극검제검','절대창세검']},
-  taichi: {ic:'🗡️', pf:['송문검','청동검','진무검','삼청검','태극검','양의신검','칠성도검','현무신검','무극선검','태청신검','천존태극검','도제선검','혼원태극검','태초도검','창세태극검','혼원양의검','홍몽도검','윤회삼청검','성운태극검','차원무극검','영겁진무검','천도태상검','초월도존검','무극천존검','절대태극검']},
-  staff:  {ic:'🦯', pf:['참나무곤','제미곤','숙철곤','항마곤','복마금곤','나한신곤','달마선곤','금강항마곤','보리신곤','대자대비곤','불타금강곤','여래신곤','무량수곤','태초불곤','창세항마곤','혼원항마곤','홍몽불곤','윤회보리곤','성운금강곤','차원여래곤','영겁무량곤','천도불제곤','초월세존곤','무극대각곤','절대창세곤']},
-  heavy:  {ic:'🗡️', pf:['둔철중검','흑철대검','파산중검','패왕대검','제왕중검','벽력중검','창궁대검','황룡제왕검','태산붕괴검','천하무적검','신성제왕검','천제대검','주재자대검','태초제왕검','창세제왕검','혼원패왕검','홍몽대검','윤회제왕검','성운창궁검','차원파멸대검','영겁황제검','천도패천검','초월주재대검','무극천제검','절대제왕검']},
-  dagger: {ic:'🗡️', pf:['유엽비도','흑철비도','청사독도','추혼비도','만천비도','혈우비도','무영신도','독룡만천도','천라지망도','유령절명도','사신비도','천독신도','무간만천도','태초비도','창세만천도','혼원만천도','홍몽독신도','윤회절명도','성운무영도','차원사신도','영겁혈우도','천도멸혼도','초월암제비도','무극만천도','절대사신도']},
-  fan:    {ic:'🪭', pf:['종이부채','대나무선','철골선','청풍선','학우선','백우선','오화신선','칠성우선','팔괘기문선','와룡신선','천기백우선','태허신선','선제팔괘선','태초천기선','창세백우선','혼원팔괘선','홍몽천기선','윤회기문선','성운칠성선','차원만상선','영겁와룡선','천도조화선','초월선제선','무극천기선','절대창세선']},
-  twin:   {ic:'⚔️', pf:['청동쌍검','백은쌍검','원앙쌍검','유성쌍검','연환쌍검','화접쌍검','봉황쌍검','성하쌍검','두전성이검','천녀연환검','선황쌍검','일월연환검','은하쌍신검','태초연환검','창세연환검','혼원쌍신검','홍몽연환검','윤회성하검','성운은하쌍검','차원두전검','영겁일월쌍검','천도선황검','초월성제쌍검','무극연환검','절대쌍신검']},
-  bamboo: {ic:'🎋', pf:['청죽봉','고죽봉','취옥죽봉','쌍절죽봉','타구봉','청룡죽봉','취선타구봉','항룡신봉','개세신봉','구룡타구봉','천하개방봉','신룡취옥봉','혼돈타구봉','태초타구봉','창세타구봉','혼원취옥봉','홍몽타구봉','윤회항룡봉','성운신룡봉','차원개세봉','영겁구룡봉','천도취선봉','초월용제봉','무극항룡봉','절대타구봉']},
-  demonic:{ic:'🔪', pf:['흑철도','백골마도','수라마도','파천마도','천마도','멸세마도','무간천마도','구천마신도','심연천마도','마제군림도','혼돈천마도','태허마신도','종말천마도','태초천마도','창세천마도','혼원천마도','홍몽멸세도','윤회마신도','성운심연도','차원파천마도','영겁무간마도','천도역천마도','초월마제군림도','무극천마도','절대천마도']},
-  blood:  {ic:'🩸', pf:['적철도','흡혈도','혈영도','화산혈도','혈마도','혈해마도','적월혈마도','아수라혈도','만고혈신도','혈제참마도','무간혈마도','진홍신마도','성혈마제검','태초혈마도','창세혈마도','혼원혈마도','홍몽적월도','윤회혈신도','성운혈해도','차원수라혈도','영겁불사혈도','천도진홍마도','초월혈제신도','무극혈마도','절대혈신도']},
-  spear:  {ic:'🔱', pf:['백랍창','한철창','설화창','빙백창','빙백신창','만년한빙창','극지신창','빙룡파천창','설제신창','절대영도창','북해신왕창','천빙선제창','영원빙결창','태초빙신창','창세빙백창','혼원한빙창','홍몽설제창','윤회빙백창','성운극지창','차원영도창','영겁빙룡창','천도만년빙창','초월빙제신창','무극한빙창','절대빙신창']},
-  thunder:{ic:'⚡', pf:['청운검','자전검','벽력검','뇌전검','천뢰선검','구천신뢰검','자미천뢰검','뇌제선검','만뢰구절검','태허뇌신검','천벌신뢰검','선제뇌광검','주재천뢰검','태초천뢰검','창세천뢰검','혼원천뢰검','홍몽뇌신검','윤회벽력검','성운자미검','차원만뢰검','영겁천벌검','천도심판뇌검','초월뇌제신검','무극천뢰검','절대신뢰검']}
+  sword:  {ic:'⚔️', pf:['목검','철검','청강검','백련검','매화검','자하검','청풍신검','낙영신검','태허선검','구천신검','매화절검','선제명검','태초신검','천지개벽검','창세매화검','혼원매화검','홍몽신검','윤회선검','성운절검','차원파공검','영겁신검','천도심판검','초월신검','무극검제검','절대창세검','태허멸세검','성황신검','만고불멸검','우주개벽검','인과절단검','시공초월검','영원검제검','삼라만상검','절대무극검','종언창세검','무량매화검','태상검황검','원시개천검','영세불멸검','제천주재검','초차원절검','만계독존검','전지신명검','전능심판검','무상창세검']},
+  taichi: {ic:'🗡️', pf:['송문검','청동검','진무검','삼청검','태극검','양의신검','칠성도검','현무신검','무극선검','태청신검','천존태극검','도제선검','혼원태극검','태초도검','창세태극검','혼원양의검','홍몽도검','윤회삼청검','성운태극검','차원무극검','영겁진무검','천도태상검','초월도존검','무극천존검','절대태극검','태허양의검','성황태극검','만고무극검','우주삼청검','인과도존검','시공태상검','영원진무검','삼라태극검','절대도제검','종언태극검','무량태극검','태상삼청검','원시혼원검','영세진무검','제천도황검','초차원도검','만계태극검','전지도존검','전능무극검','무상태극검']},
+  staff:  {ic:'🦯', pf:['참나무곤','제미곤','숙철곤','항마곤','복마금곤','나한신곤','달마선곤','금강항마곤','보리신곤','대자대비곤','불타금강곤','여래신곤','무량수곤','태초불곤','창세항마곤','혼원항마곤','홍몽불곤','윤회보리곤','성운금강곤','차원여래곤','영겁무량곤','천도불제곤','초월세존곤','무극대각곤','절대창세곤','태허금강곤','성황여래곤','만고불멸곤','우주보리곤','인과항마곤','시공세존곤','영원무량곤','삼라대각곤','절대불제곤','종언창세곤','무량금강곤','태상세존곤','원시여래곤','영세보리곤','제천불황곤','초차원항마곤','만계대각곤','전지불타곤','전능법왕곤','무상창세곤']},
+  heavy:  {ic:'🗡️', pf:['둔철중검','흑철대검','파산중검','패왕대검','제왕중검','벽력중검','창궁대검','황룡제왕검','태산붕괴검','천하무적검','신성제왕검','천제대검','주재자대검','태초제왕검','창세제왕검','혼원패왕검','홍몽대검','윤회제왕검','성운창궁검','차원파멸대검','영겁황제검','천도패천검','초월주재대검','무극천제검','절대제왕검','태허패왕검','성황제왕검','만고불패검','우주창궁검','인과파멸검','시공주재검','영원천제검','삼라황제검','절대패천검','종언제왕검','무량패왕검','태상천제검','원시개벽대검','영세황룡검','제천군림검','초차원파멸검','만계제왕검','전지패천검','전능주재대검','무상제왕검']},
+  dagger: {ic:'🗡️', pf:['유엽비도','흑철비도','청사독도','추혼비도','만천비도','혈우비도','무영신도','독룡만천도','천라지망도','유령절명도','사신비도','천독신도','무간만천도','태초비도','창세만천도','혼원만천도','홍몽독신도','윤회절명도','성운무영도','차원사신도','영겁혈우도','천도멸혼도','초월암제비도','무극만천도','절대사신도','태허사신도','성황무영도','만고절명도','우주만천도','인과멸혼도','시공암제비도','영원독신도','삼라혈우도','절대암황도','종언만천도','무량만천도','태상암황도','원시절명도','영세무영도','제천사신도','초차원독신도','만계혈우도','전지멸혼도','전능유령도','무상만천도']},
+  fan:    {ic:'🪭', pf:['종이부채','대나무선','철골선','청풍선','학우선','백우선','오화신선','칠성우선','팔괘기문선','와룡신선','천기백우선','태허신선','선제팔괘선','태초천기선','창세백우선','혼원팔괘선','홍몽천기선','윤회기문선','성운칠성선','차원만상선','영겁와룡선','천도조화선','초월선제선','무극천기선','절대창세선','태허팔괘선','성황천기선','만고기문선','우주칠성선','인과조화선','시공만상선','영원와룡선','삼라선제선','절대천기선','종언창세선','무량천기선','태상팔괘선','원시조화선','영세와룡선','제천선황선','초차원기문선','만계만상선','전지천기선','전능태허선','무상창세선']},
+  twin:   {ic:'⚔️', pf:['청동쌍검','백은쌍검','원앙쌍검','유성쌍검','연환쌍검','화접쌍검','봉황쌍검','성하쌍검','두전성이검','천녀연환검','선황쌍검','일월연환검','은하쌍신검','태초연환검','창세연환검','혼원쌍신검','홍몽연환검','윤회성하검','성운은하쌍검','차원두전검','영겁일월쌍검','천도선황검','초월성제쌍검','무극연환검','절대쌍신검','태허쌍신검','성황연환검','만고성하검','우주은하쌍검','인과두전검','시공일월쌍검','영원선황검','삼라성제쌍검','절대연환검','종언쌍신검','무량연환검','태상성황쌍검','원시일월검','영세은하쌍검','제천선황쌍검','초차원두전검','만계연환검','전지성신쌍검','전능쌍신검','무상연환검']},
+  bamboo: {ic:'🎋', pf:['청죽봉','고죽봉','취옥죽봉','쌍절죽봉','타구봉','청룡죽봉','취선타구봉','항룡신봉','개세신봉','구룡타구봉','천하개방봉','신룡취옥봉','혼돈타구봉','태초타구봉','창세타구봉','혼원취옥봉','홍몽타구봉','윤회항룡봉','성운신룡봉','차원개세봉','영겁구룡봉','천도취선봉','초월용제봉','무극항룡봉','절대타구봉','태허타구봉','성황항룡봉','만고취옥봉','우주신룡봉','인과개세봉','시공구룡봉','영원용제봉','삼라취선봉','절대항룡봉','종언타구봉','무량타구봉','태상용제봉','원시항룡봉','영세신룡봉','제천취옥봉','초차원개세봉','만계구룡봉','전지취선봉','전능항룡봉','무상타구봉']},
+  demonic:{ic:'🔪', pf:['흑철도','백골마도','수라마도','파천마도','천마도','멸세마도','무간천마도','구천마신도','심연천마도','마제군림도','혼돈천마도','태허마신도','종말천마도','태초천마도','창세천마도','혼원천마도','홍몽멸세도','윤회마신도','성운심연도','차원파천마도','영겁무간마도','천도역천마도','초월마제군림도','무극천마도','절대천마도','태허천마도','성황멸세도','만고마신도','우주심연도','인과역천마도','시공무간마도','영원마제군림도','삼라혼돈마도','절대천마도','종언천마도','무량천마도','태상마황도','원시혼돈마도','영세무간도','제천군림마도','초차원멸세도','만계천마도','전지역천마도','전능마신도','무상천마도']},
+  blood:  {ic:'🩸', pf:['적철도','흡혈도','혈영도','화산혈도','혈마도','혈해마도','적월혈마도','아수라혈도','만고혈신도','혈제참마도','무간혈마도','진홍신마도','성혈마제검','태초혈마도','창세혈마도','혼원혈마도','홍몽적월도','윤회혈신도','성운혈해도','차원수라혈도','영겁불사혈도','천도진홍마도','초월혈제신도','무극혈마도','절대혈신도','태허혈마도','성황혈신도','만고불사혈도','우주혈해도','인과수라혈도','시공진홍마도','영원혈제신도','삼라적월도','절대혈마도','종언혈신도','무량혈마도','태상혈황도','원시수라혈도','영세불사혈도','제천혈신도','초차원혈해도','만계진홍도','전지적월혈도','전능혈제도','무상혈신도']},
+  spear:  {ic:'🔱', pf:['백랍창','한철창','설화창','빙백창','빙백신창','만년한빙창','극지신창','빙룡파천창','설제신창','절대영도창','북해신왕창','천빙선제창','영원빙결창','태초빙신창','창세빙백창','혼원한빙창','홍몽설제창','윤회빙백창','성운극지창','차원영도창','영겁빙룡창','천도만년빙창','초월빙제신창','무극한빙창','절대빙신창','태허한빙창','성황설제창','만고영도창','우주극지창','인과빙룡창','시공만년빙창','영원빙제신창','삼라빙백창','절대한빙창','종언빙신창','무량한빙창','태상빙황창','원시만년빙창','영세영도창','제천설제창','초차원빙룡창','만계극지창','전지한빙신창','전능빙제창','무상빙신창']},
+  thunder:{ic:'⚡', pf:['청운검','자전검','벽력검','뇌전검','천뢰선검','구천신뢰검','자미천뢰검','뇌제선검','만뢰구절검','태허뇌신검','천벌신뢰검','선제뇌광검','주재천뢰검','태초천뢰검','창세천뢰검','혼원천뢰검','홍몽뇌신검','윤회벽력검','성운자미검','차원만뢰검','영겁천벌검','천도심판뇌검','초월뇌제신검','무극천뢰검','절대신뢰검','태허천뢰검','성황뇌신검','만고벽력검','우주자미검','인과천벌검','시공심판뇌검','영원뇌제신검','삼라만뢰검','절대천뢰검','종언신뢰검','무량천뢰검','태상뇌황검','원시개벽뇌검','영세자미검','제천신뢰검','초차원벽력검','만계만뢰검','전지천벌뇌검','전능뇌신검','무상신뢰검']}
 };
 
 /* 8번 패치: 12대 문파 동급 밸런스 리워크 (제갈 독주 해소 & 전 문파 3특성 상향 평준화) */
@@ -407,23 +408,80 @@ const REALM_EVO_LIST = [
   {r:60, nm:'61경 대라금선 초입', desc:'대성좌(별자리) 팔괘 궤도진 & 삼중 신성 법륜 완성'},
   {r:76, nm:'77경 진신경 초입',   desc:'8익(八翼) 신성 날개 + 수호 천신 법상 좌우 쌍신검 무장'},
   {r:92, nm:'93경 태초신경 초입', desc:'일월성신 태초 보주 4구 & 태초 황금 신위 오라 발현'},
-  {r:96, nm:'97~100경 창세신경',  desc:'궁극의 10익(十翼) 무지개 프리즘 창세신익 & 창세 천신 완성!'}
+  {r:96, nm:'97~100경 창세신경',  desc:'궁극의 12익 무지개 프리즘 창세신익 · 12어검진 · 창세 천신 완성!'}
 ];
+
+/* 1경(0) ~ 100경(99) 매 단계마다 캐릭터 외형·어검·관모·보주·날개·법진·법상이 실시간 진화하는 메타 계산기 */
+const REALM_PALETTES = [
+  '#cbd5e1','#93c5fd','#34d399','#facc15','#fb7185',
+  '#38bdf8','#a855f7','#2dd4bf','#4ade80','#818cf8',
+  '#c084fc','#67e8f9','#fde047','#f472b6','#fbbf24',
+  '#fef08a','#38bdf8','#c084fc','#f59e0b','#fde047',
+  '#e879f9','#facc15','#fb7185','#a855f7','#ef4444',
+  '#38bdf8','#f59e0b','#ec4899','#fde047','#ffffff'
+];
+
+function getRealmVisualMeta(r){
+  const rlm = Math.max(0, Math.min(99, Math.floor(Number(r)||0)));
+  const majorIdx = rlm < 60 ? Math.floor(rlm / 3) : (20 + Math.floor((rlm - 60) / 4));
+  const subIdx   = rlm < 60 ? (rlm % 3) : ((rlm - 60) % 4);
+  const subMax   = rlm < 60 ? 3 : 4;
+  const rCol     = REALM_PALETTES[Math.min(29, majorIdx)];
+
+  // 1) 체격 위압감 스케일 (1경 1.00x -> 100경 1.13x, 매 경지 미세 성장)
+  const bodyScale = 1 + rlm * 0.0013;
+
+  // 2) 호위 어검(비검) 자루 수: 4경부터 개방되어 100경에 12자루 완성!
+  const swordCnt = rlm < 3 ? 0 : Math.min(12, 1 + Math.floor((rlm - 3) / 8.5));
+
+  // 3) 공전 호신보주 개수: 7경 1구 -> 100경 8구 팔황창세주
+  const orbCnt = rlm < 6 ? 0 : Math.min(8, 1 + Math.floor((rlm - 6) / 13));
+
+  // 4) 영기 신익(날개 쌍 수): 25경 2익(1쌍) -> 100경 12익(6쌍) + 세부 단계별 날개 크기 성장
+  const wingPairs = rlm < 24 ? 0 : (rlm >= 99 ? 6 : rlm >= 92 ? 5 : rlm >= 76 ? 4 : rlm >= 54 ? 3 : rlm >= 36 ? 2 : 1);
+  const wingSpan  = 1 + (rlm % 12) * 0.025;
+
+  // 5) 관모/두광 단계 (0:기본, 1:인당신문, 2:선풍비단띠, 3:삼화취정, 4:백옥선관, 5:황금보관, 6:제왕면류관, 7:신왕뿔제관, 8:창세무극신관)
+  const crownLv = rlm >= 96 ? 8 : rlm >= 76 ? 7 : rlm >= 60 ? 6 : rlm >= 42 ? 5 : rlm >= 30 ? 4 : rlm >= 20 ? 3 : rlm >= 12 ? 2 : rlm >= 6 ? 1 : 0;
+
+  // 6) 등 뒤 법륜 고리 수 & 발밑 법진 겹 수 (매 대경지·소경지마다 룬 획수 증가)
+  const wheelRings = rlm < 12 ? 0 : Math.min(4, 1 + Math.floor((rlm - 12) / 22));
+  const runeSpokes = 4 + Math.min(16, Math.floor(rlm / 5));
+
+  // 7) 수호 무혼/천신 법상 단계 (0:없음, 1:무혼환영, 2:천인갑주법상, 3:금선제군법상, 4:쌍신검진신법상, 5:사비창세신법상)
+  const avatarLv = rlm >= 96 ? 5 : rlm >= 76 ? 4 : rlm >= 60 ? 3 : rlm >= 42 ? 2 : rlm >= 27 ? 1 : 0;
+
+  const crownNames = ['기본 무사','인당 진기문','선풍 영기띠','삼화취정 연화','태허 백옥선관','천선 황금보관','선제 면류관','신왕 천신관','창세 무극신관'];
+  const avNames = ['미개방','무혼 환영','천인 수호법상','금선 제군법상','쌍신검 진신법상','창세 천신법상'];
+  const summary = '체격 x'+bodyScale.toFixed(3)
+    + ' · 두광 ['+crownNames[crownLv]+']'
+    + ' · 단전파동 '+(subIdx+1)+'/'+subMax+'중'
+    + (swordCnt>0 ? (' · 호위어검 '+swordCnt+'자루') : '')
+    + (orbCnt>0 ? (' · 보주 '+orbCnt+'구') : '')
+    + (wingPairs>0 ? (' · 신익 '+(wingPairs*2)+'익') : '')
+    + (avatarLv>0 ? (' · ['+avNames[avatarLv]+']') : '');
+
+  return {rlm, majorIdx, subIdx, subMax, rCol, bodyScale, swordCnt, orbCnt, wingPairs, wingSpan, crownLv, wheelRings, runeSpokes, avatarLv, summary};
+}
 
 const SLOTS = [
   {id:'wpn', nm:'무기', ic:'⚔️', st:'최종 공격력 증폭', pf:WPN_META.sword.pf},
-  {id:'arm', nm:'갑옷', ic:'🥋', st:'최대 체력 · 방어력 증폭', pf:['무명도복','가죽갑주','청동갑옷','백련전포','현철갑주','금사전포','자하보갑','빙잠신갑','용린보갑','현무신갑','금강불괴갑','선제성갑','천신전갑','태초신갑','창세신갑','혼원성갑','홍몽신갑','윤회보갑','성운전갑','차원불멸갑','영겁수호갑','천도제왕갑','초월신제갑','무극태상갑','절대창세갑']},
-  {id:'hlm', nm:'투구', ic:'🪖', st:'치명타 피해 · 방어력 증가', pf:['무명두건','가죽투구','청동투구','백련관','현철투구','자금관','봉황익관','성진보관','용왕금관','태허선관','통천신관','선제면류관','천신제관','태초성관','창세신관','혼원성관','홍몽신관','윤회보관','성운제관','차원면류관','영겁불멸관','천도통천관','초월신제관','무극태상관','절대창세관']},
-  {id:'sho', nm:'신발', ic:'👢', st:'공격속도 · 연격 증가', pf:['짚신','가죽장화','경공화','질풍화','답설무흔화','청운보화','유성신화','축지선화','순풍신행화','어검비행화','태허선리','선제운리','천신풍화','태초신리','창세신화','혼원신리','홍몽선리','윤회운리','성운유성화','차원축지화','영겁순풍화','천도비행화','초월신제화','무극태상화','절대창세화']},
-  {id:'rng', nm:'반지', ic:'💍', st:'보스피해 · 방어관통 증가', pf:['구리반지','백은반지','청옥반지','홍옥가락지','금강지환','용안지환','칠성보환','태극신환','성진가락지','천기보환','제왕옥환','선제신환','천신권능환','태초신환','창세신환','혼원신환','홍몽보환','윤회성환','성운은하환','차원권능환','영겁불멸환','천도제왕환','초월신제환','무극태상환','절대창세환']},
-  {id:'amu', nm:'옥패', ic:'📿', st:'은자 · 수련치 · 영석 증가', pf:['나무패','청석패','백옥패','비취옥패','쌍어옥패','호박보패','양의옥패','봉황신패','용문성패','천기옥패','태허선패','선제성패','천신보패','태초신패','창세옥패','혼원신패','홍몽보패','윤회성패','성운천기패','차원조화패','영겁불멸패','천도제왕패','초월신제패','무극태상패','절대창세패']}
+  {id:'arm', nm:'갑옷', ic:'🥋', st:'최대 체력 · 방어력 증폭', pf:['무명도복','가죽갑주','청동갑옷','백련전포','현철갑주','금사전포','자하보갑','빙잠신갑','용린보갑','현무신갑','금강불괴갑','선제성갑','천신전갑','태초신갑','창세신갑','혼원성갑','홍몽신갑','윤회보갑','성운전갑','차원불멸갑','영겁수호갑','천도제왕갑','초월신제갑','무극태상갑','절대창세갑','태허신갑','성황보갑','만고불멸갑','우주전갑','인과수호갑','시공제왕갑','영원신제갑','삼라태상갑','절대무극갑','종언창세갑','무량신갑','태상성갑','원시혼원갑','영세불멸갑','제천수호갑','초차원전갑','만계제왕갑','전지신명갑','전능주재갑','무상창세갑']},
+  {id:'hlm', nm:'투구', ic:'🪖', st:'치명타 피해 · 방어력 증가', pf:['무명두건','가죽투구','청동투구','백련관','현철투구','자금관','봉황익관','성진보관','용왕금관','태허선관','통천신관','선제면류관','천신제관','태초성관','창세신관','혼원성관','홍몽신관','윤회보관','성운제관','차원면류관','영겁불멸관','천도통천관','초월신제관','무극태상관','절대창세관','태허신관','성황보관','만고불멸관','우주제관','인과통천관','시공면류관','영원신제관','삼라태상관','절대무극관','종언창세관','무량신관','태상성관','원시혼원관','영세불멸관','제천제왕관','초차원보관','만계면류관','전지신명관','전능주재관','무상창세관']},
+  {id:'sho', nm:'신발', ic:'👢', st:'공격속도 · 연격 증가', pf:['짚신','가죽장화','경공화','질풍화','답설무흔화','청운보화','유성신화','축지선화','순풍신행화','어검비행화','태허선리','선제운리','천신풍화','태초신리','창세신화','혼원신리','홍몽선리','윤회운리','성운유성화','차원축지화','영겁순풍화','천도비행화','초월신제화','무극태상화','절대창세화','태허신리','성황운리','만고불멸화','우주유성화','인과축지화','시공비행화','영원신제화','삼라태상화','절대무극화','종언창세화','무량신화','태상선리','원시혼원화','영세불멸화','제천비행화','초차원축지화','만계유성화','전지신명화','전능주재화','무상창세화']},
+  {id:'rng', nm:'반지', ic:'💍', st:'보스피해 · 방어관통 증가', pf:['구리반지','백은반지','청옥반지','홍옥가락지','금강지환','용안지환','칠성보환','태극신환','성진가락지','천기보환','제왕옥환','선제신환','천신권능환','태초신환','창세신환','혼원신환','홍몽보환','윤회성환','성운은하환','차원권능환','영겁불멸환','천도제왕환','초월신제환','무극태상환','절대창세환','태허신환','성황보환','만고불멸환','우주은하환','인과권능환','시공제왕환','영원신제환','삼라태상환','절대무극환','종언창세환','무량신환','태상성환','원시혼원환','영세불멸환','제천권능환','초차원은하환','만계제왕환','전지신명환','전능주재환','무상창세환']},
+  {id:'amu', nm:'옥패', ic:'📿', st:'은자 · 수련치 · 영석 증가', pf:['나무패','청석패','백옥패','비취옥패','쌍어옥패','호박보패','양의옥패','봉황신패','용문성패','천기옥패','태허선패','선제성패','천신보패','태초신패','창세옥패','혼원신패','홍몽보패','윤회성패','성운천기패','차원조화패','영겁불멸패','천도제왕패','초월신제패','무극태상패','절대창세패','태허신패','성황보패','만고불멸패','우주천기패','인과조화패','시공제왕패','영원신제패','삼라태상패','절대무극패','종언창세패','무량신패','태상성패','원시혼원패','영세불멸패','제천조화패','초차원천기패','만계제왕패','전지신명패','전능주재패','무상창세패']}
 ];
 const TIER_COL = [
   '#94a3b8','#cbd5e1','#4ade80','#22c55e','#38bdf8',
   '#0ea5e9','#a855f7','#9333ea','#ec4899','#f43f5e',
   '#f59e0b','#eab308','#facc15','#2dd4bf','#fde047',
   '#34d399','#10b981','#60a5fa','#818cf8','#c084fc',
-  '#e879f9','#fb7185','#fb923c','#fcd34d','#fef9c3'
+  '#e879f9','#fb7185','#fb923c','#fcd34d','#fef9c3',
+  '#67e8f9','#38bdf8','#a78bfa','#f472b6','#fb7185',
+  '#f97316','#facc15','#fde047','#fef08a','#ffffff',
+  '#5eead4','#7dd3fc','#c4b5fd','#f9a8d4','#fda4af',
+  '#fdba74','#fde047','#fef08a','#ecfccb','#ffffff'
 ];
 
 /* 3번 패치: 환생 공력 300pt당 1스킬 ~ 6,000pt (총 20단계 초월 히든 비기!) */
@@ -461,7 +519,7 @@ const HIDDEN_SKILLS = [
   {pt:11000,id:'h11000',ic:'🩸', nm:'불멸혈제체',   desc:'최대 생명력 x2.2배, 상시 흡혈 +8% 추가 & 매초 체력 6% 추가 회복'},
   {pt:11500,id:'h11500',ic:'👥', nm:'천수천안분신', desc:'환영분신 쿨타임 없이 상시 유지 & 분신 화력 본체의 165%로 초월'},
   {pt:12000,id:'h12000',ic:'🕳️', nm:'차원참절',     desc:'9.5초마다 공간을 가르는 차원단절 참격 (공격력 25,000% + 1.2초 기절)'},
-  {pt:12500,id:'h12500',ic:'✨', nm:'홍몽만상경',   desc:'25등급 장비 도감 보너스 및 오대 신수 가호 수치 추가 x1.6배 증폭'},
+  {pt:12500,id:'h12500',ic:'✨', nm:'홍몽만상경',   desc:'45등급 장비 도감 보너스 및 오대 신수 가호 수치 추가 x1.6배 증폭'},
   {pt:13000,id:'h13000',ic:'💥', nm:'파멸신안',     desc:'치명타 피해 +350% 영구 추가 & 보스 몬스터 최종 피해 x2.0배 증폭'},
   {pt:13500,id:'h13500',ic:'☯️', nm:'윤회대도',     desc:'윤회전생 시 획득 환생공력(pt)·환생영석 x1.5배 & 수련치 획득 x2.0배'},
   {pt:14000,id:'h14000',ic:'🌩️', nm:'홍몽개벽뢰',   desc:'6.5초마다 태초 홍몽의 신벌 낙뢰 강림 (공격력 38,000% 절대 피해)'},
@@ -476,6 +534,37 @@ const BEASTS = [
   {id:3, ic:'🐢', nm:'현무', unit:'체력 · 방어력',pct:18, base:100, mul:1.35},
   {id:4, ic:'🦌', nm:'기린', unit:'은자·수련(+10%)/영석(+4%)', pct:10, base:150, mul:1.42}
 ];
+
+/* 12종 무림 신의 코스튬 DB:
+   - 보유 효과(own): 해금 즉시 영구 중첩! 영석 강화(Lv.1~10) 시 보유 효과 최대 x3.25배 증폭!
+   - 장착 효과(act): 능력치 장착 시 빌드별 특화 보너스 발동!
+   - 외형 이펙트(fx): 전장 캐릭터 망토·관모·파티클·검기 색채 실시간 변화 (능력치 장착과 외형 착용 분리 가능!) */
+const COSTUMES = [
+  {id:'c0',  ic:'🥋', nm:'청운무사복',     cost:0,       upgBase:400,    col:'#60a5fa', cape:null,      tint:null,                     fx:'wind',    own:{atk:.10,hp:.10,def:.10},         act:{skDmg:.20,qi:.15},            ownTxt:'공·방·체 +10%',              actTxt:'무공피해 +20% · 수련치 +15%'},
+  {id:'c1',  ic:'🌸', nm:'낙화검선포',     cost:1500,    upgBase:800,    col:'#fb7185', cape:'#be123c', hueShift:330, tint:'rgba(244,63,94,0.26)',   fx:'petal',   own:{atk:.25,spd:.06},                act:{bAtk:.35,crD:.60},            ownTxt:'최종공격 +25% · 공속 +6%',   actTxt:'평타초식 +35% · 치명피해 +60% · 매화잎 비산'},
+  {id:'c2',  ic:'🌙', nm:'암야무영복',     cost:3500,    upgBase:1600,   col:'#a855f7', cape:'#3b0764', hueShift:265, tint:'rgba(107,33,168,0.32)',   fx:'shadow',  own:{crD:.65,prc:.15},                act:{dbl:.18,spd:.12},             ownTxt:'치명피해 +65% · 관통 +15%',  actTxt:'평타2연격 +18% · 공속 +12% · 암영 잔상'},
+  {id:'c3',  ic:'💰', nm:'천하거상 금사포',cost:6000,    upgBase:2800,   col:'#facc15', cape:'#b45309', hueShift:42,  tint:'rgba(250,204,21,0.30)',  fx:'gold',    own:{eco:.35,qi:.35},                 act:{eco:.65,qi:.65,gem:.25},      ownTxt:'은자·수련 획득 +35%',        actTxt:'은자·수련 +65% · 영석 +25% · 황금엽전 오라'},
+  {id:'c4',  ic:'❄️', nm:'북해빙황의',     cost:12000,   upgBase:5000,   col:'#38bdf8', cape:'#0369a1', hueShift:185, tint:'rgba(56,189,248,0.28)',  fx:'ice',     own:{def:.45,hp:.45},                 act:{slow:.18,mit:.15},            ownTxt:'방어력 +45% · 최대체력 +45%', actTxt:'적 공속둔화 +18% · 피해 15% 추가경감 · 빙화결계'},
+  {id:'c5',  ic:'🩸', nm:'혈마수라갑',     cost:25000,   upgBase:9500,   col:'#ef4444', cape:'#7f1d1d', hueShift:350, tint:'rgba(220,38,38,0.32)',   fx:'blood',   own:{atk:.55,vamp:.04},               act:{vamp:.07,boss:.55},           ownTxt:'최종공격 +55% · 흡혈 +4%',   actTxt:'생명흡혈 +7% · 보스피해 +55% · 아수라 혈염'},
+  {id:'c6',  ic:'⚡', nm:'구천뇌신전갑',   cost:50000,   upgBase:18000,  col:'#818cf8', cape:'#312e81', hueShift:235, tint:'rgba(99,102,241,0.28)',  fx:'thunder', own:{atk:.80,crD:1.20},               act:{prc:.45,thProc:1},            ownTxt:'최종공격 +80% · 치피 +120%', actTxt:'관통 +45% · 평타 25% 연쇄뇌전(350%) 발동'},
+  {id:'c7',  ic:'👑', nm:'황룡천자곤룡포', cost:100000,  upgBase:35000,  col:'#fde047', cape:'#ca8a04', hueShift:48,  tint:'rgba(250,204,21,0.30)',   fx:'dragon',  own:{atk:1.10,def:1.10,hp:1.10,boss:.60},act:{cdr:.10,ilsMul:.50},      ownTxt:'공·방·체 +110% · 보스 +60%', actTxt:'무공쿨감 +10% · 일섬피해 x1.5배 · 황제금관'},
+  {id:'c8',  ic:'🔥', nm:'남명주작선우의', cost:220000,  upgBase:70000,  col:'#fb923c', cape:'#9a3412', hueShift:22,  tint:'rgba(249,115,22,0.28)',  fx:'phoenix', own:{skDmg:.95,atk:1.40},             act:{skMul:.45,regen:.03},         ownTxt:'무공피해 +95% · 공격 +140%', actTxt:'무공피해 x1.45배 · 초당 체력 3% 화염재생'},
+  {id:'c9',  ic:'🌌', nm:'태허성신도포',   cost:450000,  upgBase:140000, col:'#c084fc', cape:'#1e1b4b', hueShift:285, tint:'rgba(168,85,247,0.28)',  fx:'star',    own:{atk:2.0,def:2.0,hp:2.0,eco:.45,qi:.45,gem:.25},act:{bMul:.45,gem:.35},ownTxt:'공·방·체 +200% · 재화 +45%/영석 +25%',actTxt:'평타배율 x1.45배 · 영석 +35% · 은하성운'},
+  {id:'c10', ic:'☯️', nm:'혼원태극선제복', cost:900000,  upgBase:280000, col:'#e2e8f0', cape:'#334155', hueShift:195, tint:'rgba(241,245,249,0.26)', fx:'taiji',   own:{atk:3.2,def:3.2,hp:3.2,crD:2.50},act:{allMul:1.55,mit:.18},         ownTxt:'공·방·체 +320% · 치피 +250%',actTxt:'최종 공·방·체 x1.55배 · 피해 18% 추가경감'},
+  {id:'c11', ic:'🪐', nm:'태초창세신황의', cost:2000000,  upgBase:600000,  col:'#fef08a', cape:'#7c2d12', hueShift:45,  tint:'rgba(254,240,138,0.28)', fx:'prism',   own:{atk:5.5,def:5.5,hp:5.5,eco:.80,qi:.80,gem:.50},act:{allMul:2.0,genProc:1},ownTxt:'공·방·체 +550% · 재화 +80%/영석 +50%',actTxt:'최종 공·방·체 x2.0배 · 평타 30% 창세성광폭(900%)'},
+  /* 신규 추가 상위 신화·무극 코스튬 10종 (c12 ~ c21, 총 22종!) */
+  {id:'c12', ic:'🐉', nm:'청룡창천신군포', cost:3500000,  upgBase:950000,  col:'#2dd4bf', cape:'#065f46', hueShift:145, tint:'rgba(45,212,191,0.28)',  fx:'dragon',  own:{atk:7.5,spd:.12,crD:3.0},                 act:{allMul:2.15,bMul:.55},        ownTxt:'공격 +750% · 공속 +12% · 치피 +300%', actTxt:'최종 공·방·체 x2.15배 · 평타배율 x1.55배'},
+  {id:'c13', ic:'🐯', nm:'백호살성투신갑', cost:5500000,  upgBase:1500000, col:'#f8fafc', cape:'#475569', hueShift:200, tint:'rgba(241,245,249,0.26)', fx:'thunder', own:{atk:9.5,prc:.60,crD:4.5},                 act:{allMul:2.30,ilsMul:.80},      ownTxt:'공격 +950% · 관통 +60% · 치피 +450%', actTxt:'최종 공·방·체 x2.3배 · 일섬피해 x1.8배'},
+  {id:'c14', ic:'🐢', nm:'현무영겁불멸갑', cost:8500000,  upgBase:2300000, col:'#34d399', cape:'#064e3b', hueShift:120, tint:'rgba(52,211,153,0.26)',  fx:'ice',     own:{def:12.0,hp:12.0,vamp:.05},               act:{allMul:2.45,mit:.22,regen:.04},ownTxt:'방어·체력 +1,200% · 흡혈 +5%',        actTxt:'최종 공·방·체 x2.45배 · 피해 22% 경감 · 초당재생 4%'},
+  {id:'c15', ic:'🦌', nm:'기린천복서광포', cost:13000000, upgBase:3500000, col:'#fcd34d', cape:'#92400e', hueShift:38,  tint:'rgba(252,211,77,0.30)',  fx:'gold',    own:{eco:1.5,qi:1.5,gem:.80,atk:8.0},          act:{eco:1.8,qi:1.8,gem:.90,allMul:2.2},ownTxt:'은자·수련 +150% · 영석 +80% · 공격 +800%',actTxt:'은자·수련 +180% · 영석 +90% · 공방체 x2.2배'},
+  {id:'c16', ic:'☠️', nm:'만독천마제왕복', cost:20000000, upgBase:5200000, col:'#a3e635', cape:'#365314', hueShift:88,  tint:'rgba(163,230,53,0.26)',  fx:'shadow',  own:{atk:14.0,boss:1.2,skDmg:1.5},             act:{allMul:2.65,skMul:.75},       ownTxt:'공격 +1,400% · 보스 +120% · 무공 +150%',actTxt:'최종 공·방·체 x2.65배 · 무공피해 x1.75배'},
+  {id:'c17', ic:'🦊', nm:'구미천호환상선의',cost:32000000,upgBase:8000000, col:'#f472b6', cape:'#831843', hueShift:310, tint:'rgba(244,114,182,0.28)', fx:'petal',   own:{atk:18.0,dbl:.15,cdr:.08},                act:{allMul:2.85,cdr:.12,dbl:.20}, ownTxt:'공격 +1,800% · 연격 +15% · 쿨감 +8%',  actTxt:'최종 공·방·체 x2.85배 · 쿨감 +12% · 연격 +20%'},
+  {id:'c18', ic:'👹', nm:'아수라파천신갑', cost:50000000, upgBase:12000000,col:'#fb7185', cape:'#881337', hueShift:345, tint:'rgba(244,63,94,0.30)',   fx:'blood',   own:{atk:24.0,def:16.0,hp:16.0,boss:1.8},      act:{allMul:3.15,thProc:1,vamp:.10},ownTxt:'공격 +2,400% · 방체 +1,600% · 보스 +180%',actTxt:'최종 공·방·체 x3.15배 · 흡혈 +10% · 뇌전발동'},
+  {id:'c19', ic:'☀️', nm:'일월성신주재복', cost:80000000, upgBase:19000000,col:'#60a5fa', cape:'#1e3a8a', hueShift:215, tint:'rgba(96,165,250,0.28)',  fx:'star',    own:{atk:32.0,def:32.0,hp:32.0,crD:6.0},       act:{allMul:3.50,genProc:1},       ownTxt:'공·방·체 +3,200% · 치피 +600%',        actTxt:'최종 공·방·체 x3.5배 · 창세성광폭 발동'},
+  {id:'c20', ic:'🌌', nm:'홍몽개벽태상신의',cost:130000000,upgBase:30000000,col:'#e879f9',cape:'#4a044e', hueShift:275, tint:'rgba(232,121,249,0.28)', fx:'taiji',   own:{atk:45.0,def:45.0,hp:45.0,eco:2.2,qi:2.2,gem:1.2},act:{allMul:4.0,bMul:.85,skMul:.85},ownTxt:'공·방·체 +4,500% · 전재화 대폭 증폭',actTxt:'최종 공·방·체 x4.0배 · 평타·무공 x1.85배'},
+  {id:'c21', ic:'👑', nm:'무극절대창세신복',cost:220000000,upgBase:50000000,col:'#ffffff',cape:'#ca8a04', hueShift:60,  tint:'rgba(254,249,195,0.32)', fx:'prism',   own:{atk:70.0,def:70.0,hp:70.0,eco:3.5,qi:3.5,gem:2.0},act:{allMul:5.0,genProc:1,thProc:1},ownTxt:'공·방·체 +7,000% · 은자/수련 +350% · 영석 +200%',actTxt:'최종 공·방·체 x5.0배 · 뇌전+창세성광폭 동시발동!'}
+];
+const COS_MAX_LV = 10;
 const CHAPTERS = ['청산녹림','취죽림','단풍협곡','낙하강변','황사대막','흑풍채','만년설봉','독룡담','혈마곡','천마신궁','태허선계','창세천궁'];
 
 /* 2번 패치: '망겜' 외 기존 쿠폰 전량 삭제 & 초반 지루한 구간 스킵용 보상 대폭 상향 */
@@ -506,12 +595,13 @@ function defState(){
     alchCnt:0, pulls:0, usedCoupons:[], dngCd:{gld:0,gem:0}, friends:[],
     upg:{atk:1, hp:1, def:1, crR:0, crD:0, spd:0, prc:0},
     sk:[1,1,0,0], bst:[0,0,0,0,0],
+    cosOwn:{c0:1}, eqCos:'c0', visCos:'c0',
     inv, eq, slotEnh, newTier, ts:Date.now()
   };
 }
 
 let G = defState();
-let curTab = 'train', buyMul = 1, selEqSlot = 'wpn', pvSectId = 'jegal', pvRlm = 0, sectModalMode = 'start', resetArmTm = 0;
+let curTab = 'train', buyMul = 1, selEqSlot = 'wpn', selCosId = 'c0', rlPvIdx = -1, pvSectId = 'jegal', pvRlm = 0, sectModalMode = 'start', resetArmTm = 0;
 
 function sanitizeLoadedState(d){
   const base = defState();
@@ -541,6 +631,13 @@ function sanitizeLoadedState(d){
   next.rebirth = Math.max(0, Number(next.rebirth)||0);
   next.pendingSectChange = !!next.pendingSectChange;
   if(!SECTS.some(s=>s.id===next.sect)) next.sect = 'jegal';
+  next.cosOwn = Object.assign({c0:1}, (d && d.cosOwn) || {});
+  COSTUMES.forEach(c => {
+    const v = Math.floor(Number(next.cosOwn[c.id])||0);
+    next.cosOwn[c.id] = Math.max(c.id==='c0'?1:0, Math.min(COS_MAX_LV, v));
+  });
+  if(!COSTUMES.some(c=>c.id===next.eqCos) || !next.cosOwn[next.eqCos]) next.eqCos = 'c0';
+  if(!COSTUMES.some(c=>c.id===next.visCos) || !next.cosOwn[next.visCos]) next.visCos = next.eqCos;
   next.inv = Object.assign({}, base.inv, (d && d.inv) || {});
   next.eq = Object.assign({}, base.eq, (d && d.eq) || {});
   next.slotEnh = Object.assign({}, base.slotEnh, (d && d.slotEnh) || {});
@@ -561,10 +658,18 @@ function sanitizeLoadedState(d){
   return next;
 }
 
+let pendingBootOfflineSec = 0;
 function loadGame(){
   const raw = sGet(SAVE_KEY) || sGet('murim_genesis30_v2') || sGet('murim_genesis30_v1');
   if(!raw) return;
-  try{ G = sanitizeLoadedState(JSON.parse(raw)); }catch(e){ G = defState(); }
+  try{
+    const parsed = JSON.parse(raw);
+    const prevTs = Number(parsed && parsed.ts) || 0;
+    G = sanitizeLoadedState(parsed);
+    if(G.started && prevTs > 0){
+      pendingBootOfflineSec = Math.max(0, Math.floor((Date.now() - prevTs) / 1000));
+    }
+  }catch(e){ G = defState(); }
 }
 function saveGame(){ G.ts = Date.now(); sSet(SAVE_KEY, JSON.stringify(G)); }
 
@@ -575,7 +680,7 @@ function slotIcon(sl){ return sl.id==='wpn' ? wpnMeta().ic : sl.ic; }
 function itemName(sl, tier){
   const s = getSect();
   const arr = sl.id==='wpn' ? wpnMeta().pf : sl.pf;
-  return ((tier===14 || tier===EQ_TIERS-1) ? s.name.slice(0,2)+' ' : '') + (arr[tier] || arr[0]);
+  return ((tier===14 || tier===24 || tier===34 || tier===EQ_TIERS-1) ? s.name.slice(0,2)+' ' : '') + (arr[tier] || arr[0]);
 }
 function applyTheme(){
   const s = getSect();
@@ -618,9 +723,53 @@ function getSynMul(){
   return (hasHidden('h5400') ? 1.5 : 1) * (hasHidden('h12500') ? 1.6 : 1);
 }
 
+function getCostume(id){ return COSTUMES.find(c=>c.id===id) || COSTUMES[0]; }
+function cosLvMul(lv){ return lv > 0 ? (1 + (lv - 1) * 0.25) : 0; }
+function cosUpgCost(c, lv){ return Math.floor(c.upgBase * Math.pow(1.55, Math.max(0, lv - 1))); }
+
+function calcCostumeBonuses(){
+  const b = {
+    ownCnt:0, atk:0, def:0, hp:0, crD:0, spd:0, prc:0, boss:0, skDmg:0, bAtk:0, vamp:0,
+    eco:0, qi:0, gem:0, dbl:0, cdr:0, slow:0,
+    allMul:1, ilsMul:1, skMul:1, bMul:1, mitMul:1, regen:0, thProc:0, genProc:0
+  };
+  COSTUMES.forEach(c => {
+    const lv = (G.cosOwn && G.cosOwn[c.id]) || 0;
+    if(lv > 0){
+      b.ownCnt++;
+      const m = cosLvMul(lv);
+      const o = c.own || {};
+      b.atk += (o.atk||0)*m; b.def += (o.def||0)*m; b.hp += (o.hp||0)*m;
+      b.crD += (o.crD||0)*m; b.spd += (o.spd||0)*m; b.prc += (o.prc||0)*m;
+      b.boss += (o.boss||0)*m; b.skDmg += (o.skDmg||0)*m; b.vamp += (o.vamp||0)*m;
+      b.eco += (o.eco||0)*m; b.qi += (o.qi||0)*m; b.gem += (o.gem||0)*m;
+    }
+  });
+  // 도감 수집 세트 보너스: 보유 코스튬 1종당 공·방·체 +6% 추가!
+  const setBonus = 1 + b.ownCnt * 0.06;
+  const actC = getCostume(G.eqCos);
+  const a = actC.act || {};
+  b.skDmg += (a.skDmg||0); b.qi += (a.qi||0); b.eco += (a.eco||0); b.gem += (a.gem||0);
+  b.bAtk += (a.bAtk||0); b.crD += (a.crD||0); b.dbl += (a.dbl||0); b.spd += (a.spd||0);
+  b.slow += (a.slow||0); b.vamp += (a.vamp||0); b.boss += (a.boss||0); b.prc += (a.prc||0);
+  b.cdr += (a.cdr||0); b.regen += (a.regen||0);
+  if(a.allMul) b.allMul *= a.allMul;
+  if(a.ilsMul) b.ilsMul *= (1 + a.ilsMul);
+  if(a.skMul)  b.skMul  *= (1 + a.skMul);
+  if(a.bMul)   b.bMul   *= (1 + a.bMul);
+  if(a.mit)    b.mitMul *= (1 - a.mit);
+  b.thProc = a.thProc || 0;
+  b.genProc = a.genProc || 0;
+  b.setBonus = setBonus;
+  return b;
+}
+
 function tierMythicStep(tierIdx){
   if(tierIdx < 0) return 0;
-  return (tierIdx + 1) + (tierIdx >= 15 ? (tierIdx - 14) * 1.35 : 0);
+  return (tierIdx + 1)
+    + (tierIdx >= 15 ? (tierIdx - 14) * 1.35 : 0)
+    + (tierIdx >= 25 ? (tierIdx - 24) * 1.85 : 0)
+    + (tierIdx >= 35 ? (tierIdx - 34) * 2.60 : 0);
 }
 
 function calcSlotDetail(slotId, tierIdx, enhLv){
@@ -726,57 +875,60 @@ function calcStats(){
   const bstEco = (G.bst[4]||0) * 0.10 * synMul;
   const bstGem = (G.bst[4]||0) * 0.04 * synMul;
 
-  const genMul = (hasHidden('h6000') ? 2.5 : 1) * (hasHidden('h10000') ? 2.2 : 1) * (hasHidden('h15000') ? 4.0 : 1);
+  const cs = calcCostumeBonuses();
+  const genMul = (hasHidden('h6000') ? 2.5 : 1) * (hasHidden('h10000') ? 2.2 : 1) * (hasHidden('h15000') ? 4.0 : 1) * cs.setBonus * cs.allMul;
   const hp9Mul = (hasHidden('h2700') ? 1.8 : 1) * (hasHidden('h11000') ? 2.2 : 1);
   const def4Mul = (hasHidden('h1200') ? 1.5 : 1) * (hasHidden('h7500') ? 1.8 : 1);
   const wealthMul = (hasHidden('h3600') ? 1.6 : 1) * (hasHidden('h8500') ? 1.8 : 1);
 
-  const atk = Math.max(1, Math.floor(baseAtk * eqv.wpn * rlmMul * twMul * rbMul * bstAtk * (1 + (sb.atk||0)) * genMul));
-  const hp  = Math.max(60, Math.floor(baseHp * eqv.arm * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.hp||0)) * hp9Mul * genMul));
-  const def = Math.max(5, Math.floor(baseDef * eqv.arm * (1 + eqv.hlmDef) * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.def||0)) * def4Mul * genMul));
+  const atk = Math.max(1, Math.floor(baseAtk * eqv.wpn * rlmMul * twMul * rbMul * bstAtk * (1 + (sb.atk||0) + cs.atk) * genMul));
+  const hp  = Math.max(60, Math.floor(baseHp * eqv.arm * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.hp||0) + cs.hp) * hp9Mul * genMul));
+  const def = Math.max(5, Math.floor(baseDef * eqv.arm * (1 + eqv.hlmDef) * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.def||0) + cs.def) * def4Mul * genMul));
 
   const crR = Math.min(100, 5 + (G.upg.crR||0) * 0.5);
-  const crD = 1.5 + (G.upg.crD||0)*0.06 + eqv.hlmCr + bstCrD + G.rebirth*0.025 + (sb.crD||0) + (hasHidden('h13000') ? 3.5 : 0);
+  const crD = 1.5 + (G.upg.crD||0)*0.06 + eqv.hlmCr + bstCrD + G.rebirth*0.025 + (sb.crD||0) + cs.crD + (hasHidden('h13000') ? 3.5 : 0);
 
   const spdCap = hasHidden('h8000') ? 8.2 : (hasHidden('h3300') ? 6.8 : 5.5);
-  const spdBonus = (hasHidden('h3300') ? 0.25 : 0) + (hasHidden('h8000') ? 0.30 : 0);
+  const spdBonus = (hasHidden('h3300') ? 0.25 : 0) + (hasHidden('h8000') ? 0.30 : 0) + cs.spd;
   const spd = Math.min(spdCap, (1.18 + (G.upg.spd||0)*0.025) * (1 + eqv.sho + (sb.spd||0) + spdBonus));
 
-  const prc = (G.upg.prc||0)*0.016 + eqv.rng*0.5 + (sb.prc||0) + (hasHidden('h5100') ? 0.60 : 0);
-  const bossDmg = (1 + eqv.rng + G.rebirth*0.02 + (sb.boss||0)) * (hasHidden('h5100') ? 1.8 : 1) * (hasHidden('h13000') ? 2.0 : 1);
-  const skDmg = (1 + bstSk + (sb.skDmg||0)) * (hasHidden('h10500') ? 2.2 : 1);
+  const prc = (G.upg.prc||0)*0.016 + eqv.rng*0.5 + (sb.prc||0) + cs.prc + (hasHidden('h5100') ? 0.60 : 0);
+  const bossDmg = (1 + eqv.rng + G.rebirth*0.02 + (sb.boss||0) + cs.boss) * (hasHidden('h5100') ? 1.8 : 1) * (hasHidden('h13000') ? 2.0 : 1);
+  const skDmg = (1 + bstSk + (sb.skDmg||0) + cs.skDmg) * (hasHidden('h10500') ? 2.2 : 1) * cs.skMul;
   const cdrCap = hasHidden('h10500') ? 0.72 : 0.60;
-  const cdr = Math.min(cdrCap, (sb.cdr||0) + (hasHidden('h10500') ? 0.15 : 0));
-  const dblChance = Math.min(0.85, 0.16 + eqv.sho*0.6 + (sb.dbl||0) + (hasHidden('h3300') ? 0.20 : 0));
+  const cdr = Math.min(cdrCap, (sb.cdr||0) + cs.cdr + (hasHidden('h10500') ? 0.15 : 0));
+  const dblChance = Math.min(0.88, 0.16 + eqv.sho*0.6 + (sb.dbl||0) + cs.dbl + (hasHidden('h3300') ? 0.20 : 0));
 
   const totalSkLv = (G.sk[0]||0)+(G.sk[1]||0)+(G.sk[2]||0)+(G.sk[3]||0);
   const basicMul = (2.40 + Math.floor(G.upg.atk / 18)*0.24 + G.rlm*0.075 + totalSkLv*0.085)
-    * (1 + (sb.bAtk||0))
+    * (1 + (sb.bAtk||0) + cs.bAtk)
+    * cs.bMul
     * (hasHidden('h1500') ? 1.6 : 1)
     * (hasHidden('h6000') ? 1.35 : 1)
     * (hasHidden('h6500') ? 1.75 : 1)
     * (hasHidden('h14500') ? 2.2 : 1);
 
-  const ilseomMul = (1 + (sb.ils||0)) * (hasHidden('h3000') ? 2.0 : 1) * (hasHidden('h9000') ? 2.2 : 1);
-  const vamp = (sb.vamp||0) + (hasHidden('h300') ? 0.08 : 0) + (hasHidden('h4500') ? 0.05 : 0) + (hasHidden('h11000') ? 0.08 : 0);
-  const ecoMul = (1 + eqv.amu + bstEco + G.rlm*0.04 + G.rebirth*0.02 + (sb.eco||0)) * wealthMul;
-  const qiMul  = (1 + eqv.amu + bstEco + G.rlm*0.04 + G.rebirth*0.02 + (sb.qi||0) + (hasHidden('h2400')?0.5:0)) * wealthMul * (hasHidden('h13500') ? 2.0 : 1);
-  // 영석 기본 2배 유지!
-  const gemMul = 2.0 * (1 + eqv.amuGem + bstGem + G.rebirth*0.008) * wealthMul;
+  const ilseomMul = (1 + (sb.ils||0)) * (hasHidden('h3000') ? 2.0 : 1) * (hasHidden('h9000') ? 2.2 : 1) * cs.ilsMul;
+  const vamp = (sb.vamp||0) + cs.vamp + (hasHidden('h300') ? 0.08 : 0) + (hasHidden('h4500') ? 0.05 : 0) + (hasHidden('h11000') ? 0.08 : 0);
+  const ecoMul = (1 + eqv.amu + bstEco + G.rlm*0.04 + G.rebirth*0.02 + (sb.eco||0) + cs.eco) * wealthMul;
+  const qiMul  = (1 + eqv.amu + bstEco + G.rlm*0.04 + G.rebirth*0.02 + (sb.qi||0) + cs.qi + (hasHidden('h2400')?0.5:0)) * wealthMul * (hasHidden('h13500') ? 2.0 : 1);
+  // 영석 기본 2배 유지 + 코스튬 영석 보너스!
+  const gemMul = 2.0 * (1 + eqv.amuGem + bstGem + G.rebirth*0.008 + cs.gem) * wealthMul;
 
   const refEnemyAtk = stageEnemyAtk(G.stg, false);
   const rawMit = def / (def + refEnemyAtk * 1.45 + 30);
-  const extraMit = (hasHidden('h1200') ? 0.75 : 1) * (hasHidden('h7500') ? 0.80 : 1);
-  const dmgRedPct = Math.min(92, Math.round((1 - (1 - Math.min(0.84, rawMit)) * extraMit) * 100));
+  const extraMit = (hasHidden('h1200') ? 0.75 : 1) * (hasHidden('h7500') ? 0.80 : 1) * cs.mitMul;
+  const dmgRedPct = Math.min(94, Math.round((1 - (1 - Math.min(0.84, rawMit)) * extraMit) * 100));
 
   const soulEffAtk = Math.floor((G.soulAtk||0) * (hasHidden('h3900') ? 1.5 : 1) * (hasHidden('h9500') ? 2.2 : 1));
+  const slow = Math.min(0.55, (sb.slow||0) + cs.slow);
   const cp = Math.floor(atk * basicMul * 0.45 * (1 + (crR/100)*(crD-1)) * spd * (1 + prc*0.35) * bossDmg + hp * 0.25 + def * 1.4 + soulEffAtk * 1.5);
-  return {atk, hp, def, dmgRedPct, basicMul, crR, crD, spd, prc, bossDmg, skDmg, cdr, dblChance, ilseomMul, vamp, ecoMul, qiMul, gemMul, soulEffAtk, cp, slow:sb.slow||0, eqv};
+  return {atk, hp, def, dmgRedPct, basicMul, crR, crD, spd, prc, bossDmg, skDmg, cdr, dblChance, ilseomMul, vamp, ecoMul, qiMul, gemMul, soulEffAtk, cp, slow, cs, eqv};
 }
 
 function calcTakenDamage(enemyAtk, S, isBoss){
   const rawMit = S.def / (S.def + enemyAtk * 1.45 + 30);
-  const extraMit = (hasHidden('h1200') ? 0.75 : 1) * (hasHidden('h7500') ? 0.80 : 1);
+  const extraMit = (hasHidden('h1200') ? 0.75 : 1) * (hasHidden('h7500') ? 0.80 : 1) * (S.cs ? S.cs.mitMul : 1);
   const mult = (1 - Math.min(0.84, rawMit)) * extraMit;
   let dmg = Math.max(1, Math.floor(enemyAtk * mult - S.def * 0.08));
   if(S.def >= enemyAtk * 0.16){
@@ -871,7 +1023,7 @@ function onEnemyKilled(){
 
   if(B.isBoss || Math.random() < 0.15){
     const sl = SLOTS[Math.floor(Math.random()*SLOTS.length)];
-    const maxDrop = Math.min(20, Math.floor((G.stg - 1) / 12));
+    const maxDrop = Math.min(39, Math.floor((G.stg - 1) / 10));
     const tier = Math.min(maxDrop, Math.floor(Math.pow(Math.random(), 2.15) * (maxDrop + 1)));
     gainEquipItem(sl.id, tier, 1, false);
   }
@@ -916,6 +1068,20 @@ function performBasicAttack(fromClone){
     dealDamageToEnemy(totalBasicRaw * 0.85, '⚡2연격', '#7dd3fc');
     if(hasHidden('h8000') && Math.random() < 0.24 && B.eHp > 0){
       dealDamageToEnemy(totalBasicRaw * 0.95, '⚡3연격!', '#fef08a');
+    }
+  }
+
+  // 장착 코스튬 특수 전투 효과 발동!
+  if(!fromClone && S.cs && B.eHp > 0){
+    if(S.cs.thProc && Math.random() < 0.25){
+      const cw2 = (document.getElementById('battleCv')||{}).clientWidth || 420;
+      addFx(cw2*0.75, 118, '#818cf8', 42, 'bolt');
+      dealDamageToEnemy(S.atk * 3.5 * S.basicMul, '⚡뇌신갑!', '#a5b4fc');
+    }
+    if(S.cs.genProc && Math.random() < 0.30 && B.eHp > 0){
+      const cw2 = (document.getElementById('battleCv')||{}).clientWidth || 420;
+      addFx(cw2*0.75, 115, '#fef08a', 52, 'ring');
+      dealDamageToEnemy(S.atk * 9.0 * S.basicMul, '🪐창세신황폭!', '#fef08a');
     }
   }
 
@@ -1028,7 +1194,6 @@ const SPRITE_IMGS = {};
   Object.keys(SPRITE_DB).forEach(k => {
     SPRITE_IMGS[k] = SPRITE_DB[k].map(fr => {
       const img = new Image();
-      img.decoding = 'async';
       img.src = fr.src;
       return {img, w:fr.w, h:fr.h, cx:fr.cx};
     });
@@ -1039,9 +1204,9 @@ const _tintCv = document.createElement('canvas');
 _tintCv.width = 320; _tintCv.height = 240;
 const _tintCtx = _tintCv.getContext('2d');
 
-function drawTintedFrame(ctx, fr, dx, dy, dw, dh, tintCol, alpha){
+function drawTintedFrame(ctx, fr, dx, dy, dw, dh, tintCol, alpha, filterStr, sheenCol){
   if(!fr || !fr.img || !fr.img.complete || !fr.img.naturalWidth) return false;
-  if(!tintCol){
+  if(!tintCol && !filterStr && !sheenCol){
     ctx.save();
     if(alpha !== undefined) ctx.globalAlpha *= alpha;
     ctx.drawImage(fr.img, dx, dy, dw, dh);
@@ -1051,12 +1216,29 @@ function drawTintedFrame(ctx, fr, dx, dy, dw, dh, tintCol, alpha){
   const tw = Math.min(320, Math.max(16, Math.ceil(fr.w)));
   const th = Math.min(240, Math.max(16, Math.ceil(fr.h)));
   _tintCtx.clearRect(0, 0, tw, th);
+  _tintCtx.save();
   _tintCtx.globalCompositeOperation = 'source-over';
+  if(filterStr){
+    try{ _tintCtx.filter = filterStr; }catch(e){}
+  }
   _tintCtx.drawImage(fr.img, 0, 0, tw, th);
-  _tintCtx.globalCompositeOperation = 'source-atop';
-  _tintCtx.fillStyle = tintCol;
-  _tintCtx.fillRect(0, 0, tw, th);
-  _tintCtx.globalCompositeOperation = 'source-over';
+  _tintCtx.filter = 'none';
+  if(tintCol){
+    _tintCtx.globalCompositeOperation = 'source-atop';
+    _tintCtx.fillStyle = tintCol;
+    _tintCtx.fillRect(0, 0, tw, th);
+  }
+  if(sheenCol){
+    // 하단 갑주·무기 끝단에서 차오르는 선기·신기 금속 광휘 그라데이션!
+    _tintCtx.globalCompositeOperation = 'source-atop';
+    const gd = _tintCtx.createLinearGradient(0, 0, tw, th);
+    gd.addColorStop(0, 'rgba(255,255,255,0)');
+    gd.addColorStop(0.55, sheenCol);
+    gd.addColorStop(1, 'rgba(254,240,138,0.34)');
+    _tintCtx.fillStyle = gd;
+    _tintCtx.fillRect(0, 0, tw, th);
+  }
+  _tintCtx.restore();
   ctx.save();
   if(alpha !== undefined) ctx.globalAlpha *= alpha;
   ctx.drawImage(_tintCv, 0, 0, tw, th, dx, dy, dw, dh);
@@ -1094,88 +1276,220 @@ function drawWeaponSlashArc(ctx, atkP, col, isPrism, hue){
   ctx.restore();
 }
 
-function drawHero(ctx, x, y, sc, sectId, rlm, t, atkP, mode){
+function drawCostumeBack(ctx, cos, centerY, hover, t, atkP, hue){
+  if(!cos || cos.id === 'c0') return;
+  const billow = (atkP > 0.08 && atkP <= 0.66) ? 18 : 0;
+  const wave = Math.sin(t * 4.4) * 5;
+  const cCol = cos.fx === 'prism' ? ('hsla('+hue+',95%,62%,0.72)') : colA(cos.cape || cos.col, 0.72);
+  const cRim = cos.fx === 'prism' ? ('hsla('+((hue+90)%360)+',100%,80%,0.92)') : colA(cos.col, 0.90);
+
+  // 신풍 망토(자락이 바람과 검술 전진에 맞춰 뒤로 휘날림!)
+  ctx.save();
+  ctx.fillStyle = cCol; ctx.strokeStyle = cRim; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-6, hover - 76);
+  ctx.quadraticCurveTo(-24 - billow*0.5, hover - 52 + wave*0.4, -32 - billow, hover - 12 + wave);
+  ctx.lineTo(-12 - billow*0.6, hover - 7 - wave*0.5);
+  ctx.quadraticCurveTo(-6, hover - 42, 4, hover - 72);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // 등 뒤 코스튬 전용 상징 문양
+  if(cos.fx === 'blood' || cos.fx === 'dragon' || cos.fx === 'taiji' || cos.fx === 'prism'){
+    ctx.save();
+    ctx.translate(0, centerY - 8);
+    ctx.rotate(t * (cos.fx === 'taiji' ? -1.5 : 1.1));
+    ctx.strokeStyle = cRim; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI*2); ctx.stroke();
+    if(cos.fx === 'taiji'){
+      ctx.fillStyle = 'rgba(248,250,252,0.45)';
+      ctx.beginPath(); ctx.arc(0, 0, 22, -Math.PI/2, Math.PI/2); ctx.fill();
+      ctx.fillStyle = 'rgba(15,23,42,0.55)';
+      ctx.beginPath(); ctx.arc(0, 0, 22, Math.PI/2, Math.PI*1.5); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawCostumeFront(ctx, cos, centerY, hover, t, atkP, hue){
+  if(!cos || cos.id === 'c0') return;
+  const fx = cos.fx;
+  ctx.save();
+
+  // 황제 금관 / 창세 프리즘 신관
+  if(fx === 'dragon' || fx === 'prism'){
+    const cy = hover - 106 + Math.sin(t * 3.5) * 2;
+    ctx.save();
+    ctx.translate(0, cy);
+    ctx.fillStyle = fx === 'prism' ? ('hsl('+hue+',100%,72%)') : '#facc15';
+    ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-9, 0); ctx.lineTo(-11, -8); ctx.lineTo(-4, -4); ctx.lineTo(0, -11);
+    ctx.lineTo(4, -4); ctx.lineTo(11, -8); ctx.lineTo(9, 0); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 코스튬별 실시간 파티클 이펙트
+  for(let i=0; i<5; i++){
+    const ph = t * 2.4 + i * 1.26;
+    const px = Math.cos(ph) * (24 + (i%2)*8) + (atkP > 0.12 && atkP <= 0.64 ? 12 : 0);
+    const py = centerY + 18 - ((t * 28 + i * 19) % 68);
+    if(fx === 'petal'){
+      ctx.save();
+      ctx.translate(px, py); ctx.rotate(ph * 1.7);
+      ctx.fillStyle = i%2===0 ? '#fda4af' : '#fb7185';
+      ctx.beginPath(); ctx.ellipse(0, 0, 3.8, 2.0, 0, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }else if(fx === 'gold'){
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }else if(fx === 'ice'){
+      ctx.save();
+      ctx.translate(Math.cos(ph)*28, centerY + Math.sin(ph*1.3)*22);
+      ctx.rotate(ph);
+      ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 1.4;
+      for(let k=0;k<3;k++){ ctx.rotate(Math.PI/3); ctx.beginPath(); ctx.moveTo(-4,0); ctx.lineTo(4,0); ctx.stroke(); }
+      ctx.restore();
+    }else if(fx === 'blood' || fx === 'phoenix'){
+      ctx.fillStyle = fx === 'blood' ? 'rgba(239,68,68,0.78)' : 'rgba(251,146,60,0.82)';
+      ctx.beginPath();
+      ctx.moveTo(px, py - 5); ctx.lineTo(px + 2.6, py + 2); ctx.lineTo(px - 2.6, py + 2); ctx.closePath();
+      ctx.fill();
+    }else if(fx === 'thunder'){
+      if(i < 3){
+        ctx.strokeStyle = i===0 ? '#fef08a' : '#818cf8'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px - 4, py - 6); ctx.lineTo(px + 3, py - 1); ctx.lineTo(px - 2, py + 2); ctx.lineTo(px + 4, py + 7);
+        ctx.stroke();
+      }
+    }else if(fx === 'star' || fx === 'prism'){
+      ctx.fillStyle = fx === 'prism' ? ('hsl('+((hue+i*70)%360)+',100%,76%)') : (i%2===0 ? '#e9d5ff' : '#fde047');
+      ctx.beginPath(); ctx.arc(px, py, 2.5 + Math.sin(ph*2)*1.0, 0, Math.PI*2); ctx.fill();
+    }else if(fx === 'shadow'){
+      ctx.fillStyle = 'rgba(168,85,247,0.42)';
+      ctx.beginPath(); ctx.ellipse(px*0.8, hover - 8 - (i*7), 7, 2.5, 0, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawHero(ctx, x, y, sc, sectId, rlm, t, atkP, mode, cosOverride){
   const s = getSect(sectId);
   const isGhost = mode === 'ghost', isClone = mode === 'clone';
-  const isPrism = rlm >= 96;
-  const hue = (t * 75) % 360;
+  const cos = isGhost ? null : getCostume(cosOverride || G.visCos || 'c0');
+  const rv = getRealmVisualMeta(rlm);
+  const isPrism = rv.rlm >= 96 || (cos && cos.fx === 'prism');
+  const hue = (t * 75 + rv.rlm * 11) % 360;
+  const rThemeCol = isPrism ? ('hsl('+hue+',98%,68%)') : rv.rCol;
+
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(sc, sc);
+  // 경지 상승에 따라 캐릭터의 기골·풍채 스케일이 미세하게 성장 (1경 1.00 -> 100경 1.13)
+  const effSc = sc * rv.bodyScale;
+  ctx.scale(effSc, effSc);
   if(isGhost) ctx.globalAlpha = 0.72;
   if(isClone) ctx.globalAlpha = 0.86;
 
-  // 발 고정 원칙(발만 동동 뛰기 금지!): 16경(화경) 미만 지상 무사는 지면에 두 발을 단단히 딛고 호흡·전진베기만 수행
-  const hover = (rlm >= 15 || isGhost) ? (Math.sin(t * 2.8) * 3.2 - 5) : 0;
+  // 16경(화경, rlm>=15) 미만 지상 무사는 지면에 두 발을 고정, 16경 이상부터 어공부양(높이도 경지에 비례)
+  const hover = (rv.rlm >= 15 || isGhost)
+    ? (Math.sin(t * 2.8) * (2.8 + Math.min(3, rv.rlm*0.03)) - (4.5 + Math.min(5, (rv.rlm-15)*0.06)))
+    : 0;
 
   // 지면 그림자
   ctx.fillStyle = 'rgba(0,0,0,0.38)';
-  ctx.beginPath(); ctx.ellipse(0, 3, 25, 6.5, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 3, 24, 6.2, 0, 0, Math.PI*2); ctx.fill();
 
-  // [16경 화경+] 발밑 팔괘 성좌 법진
-  if(rlm >= 15 && !isClone){
+  // [전 경지 1~100경 실시간 변화 1] 발밑 내공 파동진 & 팔괘 성좌 법진 (1경부터 매 경지마다 룬·반경·겹수 진화!)
+  if(!isClone){
     ctx.save();
-    ctx.translate(0, 3); ctx.scale(1, 0.30); ctx.rotate(t * 1.1);
-    const rad = rlm >= 60 ? 54 : 42;
-    ctx.strokeStyle = isPrism ? 'hsla('+hue+',95%,68%,0.9)' : colA(s.col, 0.82);
-    ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI*2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, rad*0.72, 0, Math.PI*2); ctx.stroke();
-    for(let i=0;i<8;i++){
-      const a = (Math.PI/4)*i;
+    ctx.translate(0, 3); ctx.scale(1, 0.30);
+    ctx.rotate(t * (0.7 + rv.subIdx * 0.28));
+    const baseRad = 25 + Math.min(34, rv.rlm * 0.34);
+    ctx.strokeStyle = isPrism ? ('hsla('+hue+',95%,68%,0.88)') : colA(rv.rlm >= 15 ? rThemeCol : s.col, 0.42 + rv.subIdx * 0.14);
+    ctx.lineWidth = 1.5 + rv.subIdx * 0.45;
+    // 초입(1겹) -> 중기(2겹) -> 대성/후기(3겹) -> 극진(4겹) 소경지 파동 링!
+    for(let sr=0; sr<=rv.subIdx; sr++){
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a)*rad*0.72, Math.sin(a)*rad*0.72);
-      ctx.lineTo(Math.cos(a)*rad, Math.sin(a)*rad);
+      ctx.arc(0, 0, baseRad - sr * 5.5, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    if(rv.rlm >= 3){
+      for(let i=0; i<rv.runeSpokes; i++){
+        const a = (Math.PI * 2 / rv.runeSpokes) * i;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a)*baseRad*0.66, Math.sin(a)*baseRad*0.66);
+        ctx.lineTo(Math.cos(a)*baseRad, Math.sin(a)*baseRad);
+        ctx.stroke();
+      }
+    }
+    if(rv.rlm >= 60){
+      const starNodes = 3 + Math.floor((rv.rlm - 60) / 5);
+      ctx.fillStyle = '#fef08a';
+      for(let k=0; k<starNodes; k++){
+        const sa = -t * 1.4 + (Math.PI * 2 / starNodes) * k;
+        ctx.beginPath(); ctx.arc(Math.cos(sa)*(baseRad+5), Math.sin(sa)*(baseRad+5), 2.8, 0, Math.PI*2); ctx.fill();
+      }
     }
     ctx.restore();
   }
 
   const centerY = hover - 52;
 
-  // [43경 천인합일+] 등 뒤 거대 천신 수호 법상
-  if(rlm >= 42 && !isGhost && !isClone){
+  // [수호 무혼 & 천신 법상 5단계 진화: 28경 무혼환영 -> 43경 천인법상 -> 61경 선제법상 -> 77경 쌍신검진신 -> 97경 사비창세신]
+  if(rv.avatarLv > 0 && !isGhost && !isClone){
     ctx.save();
-    ctx.translate(-6, centerY - 22 + Math.sin(t*2.2)*2.5);
-    const avCol = isPrism ? 'hsla('+hue+',95%,65%,0.30)' : colA(s.col, 0.26);
-    const avLine = isPrism ? 'hsla('+((hue+50)%360)+',100%,78%,0.85)' : colA(s.col, 0.82);
+    const avBob = Math.sin(t*2.2)*2.5;
+    const avScale = 0.82 + rv.avatarLv * 0.10;
+    ctx.translate(-6, centerY - 20 + avBob);
+    ctx.scale(avScale, avScale);
+    const avCol = isPrism ? 'hsla('+hue+',95%,65%,0.32)' : colA(rThemeCol, 0.18 + rv.avatarLv*0.04);
+    const avLine = isPrism ? 'hsla('+((hue+50)%360)+',100%,78%,0.88)' : colA(rThemeCol, 0.80);
     ctx.fillStyle = avCol; ctx.strokeStyle = avLine; ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-26, -18); ctx.lineTo(26, -18); ctx.lineTo(15, 22); ctx.lineTo(-15, 22); ctx.closePath();
+    ctx.moveTo(-24, -18); ctx.lineTo(24, -18); ctx.lineTo(14, 22); ctx.lineTo(-14, 22); ctx.closePath();
     ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, -30, 10, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#fde047';
-    ctx.beginPath(); ctx.arc(0, -30, 16, 0, Math.PI*2); ctx.stroke();
-    if(rlm >= 76){
-      [-1, 1].forEach(dir => {
-        ctx.save();
-        ctx.translate(dir * 32, -8 + Math.sin(t*3 + dir)*3);
-        ctx.rotate(dir * 0.32);
-        ctx.fillStyle = 'rgba(254,240,138,0.68)';
-        ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(4, 10); ctx.lineTo(-4, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      });
+    ctx.beginPath(); ctx.arc(0, -30, 9.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    if(rv.avatarLv >= 3){
+      ctx.strokeStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(0, -30, 16, 0, Math.PI*2); ctx.stroke();
+    }
+    if(rv.avatarLv >= 4){
+      const armPairs = rv.avatarLv >= 5 ? 2 : 1;
+      for(let ap=0; ap<armPairs; ap++){
+        [-1, 1].forEach(dir => {
+          ctx.save();
+          ctx.translate(dir * (30 + ap*10), -8 - ap*10 + Math.sin(t*3 + dir)*2.5);
+          ctx.rotate(dir * (0.30 + ap*0.22 + (atkP > 0.12 && atkP <= 0.64 ? 0.35 : 0)));
+          ctx.fillStyle = isPrism ? ('hsla('+((hue+ap*90)%360)+',100%,75%,0.78)') : 'rgba(254,240,138,0.72)';
+          ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(4, 10); ctx.lineTo(-4, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+      }
     }
     ctx.restore();
   }
 
-  // [31경 태허경+] 2익~10익 영기 신익(날개)
-  if(rlm >= 30 && !isClone){
-    const pairs = isPrism ? 5 : rlm >= 76 ? 4 : rlm >= 45 ? 3 : rlm >= 36 ? 2 : 1;
-    const flap = Math.sin(t * 5.2) * 0.13;
-    for(let p=0; p<pairs; p++){
+  // [영기 신익: 25경 2익 -> 37경 4익 -> 55경 6익 -> 77경 8익 -> 93경 10익 -> 100경 12익!]
+  if(rv.wingPairs > 0 && !isClone){
+    const flap = Math.sin(t * 5.2 + (atkP > 0.1 ? 0.5 : 0)) * 0.14;
+    for(let p=0; p<rv.wingPairs; p++){
       [-1, 1].forEach(dir => {
         ctx.save();
-        ctx.translate(dir * 5, centerY + 2 - p*5);
-        ctx.scale(dir, 1);
-        ctx.rotate(-0.26 + p*0.18 + flap);
-        const wCol = isPrism ? 'hsla('+((hue + p*42)%360)+',95%,65%,0.54)' : (rlm >= 45 ? 'rgba(250,204,21,0.44)' : colA(s.col, 0.42));
-        const wStr = isPrism ? 'hsla('+((hue + p*42)%360)+',100%,82%,0.90)' : '#fef08a';
-        ctx.fillStyle = wCol; ctx.strokeStyle = wStr; ctx.lineWidth = 1.4;
+        ctx.translate(dir * 5, centerY + 3 - p*4.5);
+        ctx.scale(dir * rv.wingSpan, rv.wingSpan);
+        ctx.rotate(-0.28 + p*0.16 + flap);
+        const wCol = isPrism ? 'hsla('+((hue + p*38)%360)+',95%,65%,0.56)' : (rv.rlm >= 45 ? colA('#facc15', 0.44) : colA(rThemeCol, 0.40));
+        const wStr = isPrism ? 'hsla('+((hue + p*38)%360)+',100%,84%,0.92)' : '#fef08a';
+        ctx.fillStyle = wCol; ctx.strokeStyle = wStr; ctx.lineWidth = 1.35;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(26 + p*4, -22, 46 + p*5, -7);
-        ctx.quadraticCurveTo(28, 8, 0, 7);
+        ctx.quadraticCurveTo(25 + p*4, -22, 45 + p*5, -7);
+        ctx.quadraticCurveTo(27, 8, 0, 7);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.restore();
@@ -1183,38 +1497,62 @@ function drawHero(ctx, x, y, sc, sectId, rlm, t, atkP, mode){
     }
   }
 
-  // [16경 화경+] 등 뒤 신광 대법륜 & 선녀 천의(비단띠)
-  if(rlm >= 15){
+  // [등 뒤 신광 대법륜(1~4중) & 선녀 천의(비단띠)]
+  if(rv.wheelRings > 0){
     ctx.save();
     ctx.translate(0, centerY - 6);
-    ctx.rotate(t * 0.9);
-    const ringCnt = rlm >= 60 ? 3 : rlm >= 45 ? 2 : 1;
-    for(let r=0; r<ringCnt; r++){
-      ctx.strokeStyle = isPrism ? 'hsla('+((hue+r*60)%360)+',95%,72%,0.85)' : (r===0 ? '#fde047' : colA(s.col, 0.72));
-      ctx.lineWidth = 2.0 - r*0.35;
-      ctx.beginPath(); ctx.arc(0, 0, 30 + r*9, 0, Math.PI*2); ctx.stroke();
+    ctx.rotate(t * 0.95);
+    for(let r=0; r<rv.wheelRings; r++){
+      ctx.strokeStyle = isPrism ? 'hsla('+((hue+r*55)%360)+',95%,72%,0.86)' : (r===0 ? '#fde047' : colA(rThemeCol, 0.72));
+      ctx.lineWidth = 2.1 - r*0.32;
+      ctx.beginPath(); ctx.arc(0, 0, 28 + r*8, 0, Math.PI*2); ctx.stroke();
     }
     ctx.restore();
 
-    ctx.save();
-    ctx.strokeStyle = isPrism ? 'hsla('+((hue+120)%360)+',95%,75%,0.78)' : colA(s.col, 0.68);
-    ctx.lineWidth = 3.2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-24, centerY + 6);
-    ctx.bezierCurveTo(-36, centerY - 30 + Math.sin(t*3)*5, 36, centerY - 30 - Math.sin(t*3)*5, 24, centerY + 6);
-    ctx.stroke();
-    ctx.restore();
+    if(rv.rlm >= 15){
+      ctx.save();
+      ctx.strokeStyle = isPrism ? 'hsla('+((hue+120)%360)+',95%,75%,0.78)' : colA(rThemeCol, 0.68);
+      ctx.lineWidth = 3.0; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-24, centerY + 6);
+      ctx.bezierCurveTo(-36, centerY - 30 + Math.sin(t*3)*5, 36, centerY - 30 - Math.sin(t*3)*5, 24, centerY + 6);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
-  // === 본체 6.5등신 《열혈협객》풍 셀 채색 다중 포즈 스프라이트 렌더링 ===
+  // [호위 어검진(飛劍陣): 4경 1자루 ~ 100경 12자루! 평타 참격 시 적 방향으로 일제히 검끝 조준·사출!]
+  if(rv.swordCnt > 0 && !isClone){
+    const atkThrust = (atkP > 0.12 && atkP <= 0.64) ? 14 : 0;
+    for(let k=0; k<rv.swordCnt; k++){
+      const frac = rv.swordCnt === 1 ? 0.5 : (k / (rv.swordCnt - 1));
+      const arcA = -Math.PI * 0.82 + frac * Math.PI * 0.64;
+      const rad = 34 + (k % 2) * 5;
+      const sx = Math.cos(arcA) * rad - 6 + atkThrust;
+      const sy = centerY - 6 + Math.sin(arcA) * (rad * 0.72) + Math.sin(t*3.8 + k)*2.5;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate((atkP > 0.12 && atkP <= 0.64) ? 0.12 : (arcA * 0.35 + 0.35));
+      const bCol = isPrism ? ('hsl('+((hue+k*30)%360)+',100%,72%)') : rThemeCol;
+      ctx.fillStyle = bCol; ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(11, 0); ctx.lineTo(-5, -2.6); ctx.lineTo(-8, 0); ctx.lineTo(-5, 2.6); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 코스튬 후면 망토 & 문양
+  if(cos && !isGhost) drawCostumeBack(ctx, cos, centerY, hover, t, atkP, hue);
+
+  // === 본체 6.5등신 《열혈협객》풍 셀 채색 다중 포즈 스프라이트 & 경지별 신체 광휘 변화 ===
   const frames = SPRITE_IMGS[s.id] || SPRITE_IMGS.jegal;
   let fIdx = 0;
   let poseRot = 0;
   if(atkP > 0.64){
-    fIdx = Math.min(frames.length - 1, 1); // [1] 무기 치켜들기 선동작
+    fIdx = Math.min(frames.length - 1, 1);
     poseRot = -0.032;
   }else if(atkP > 0.04){
-    // [2] 전력 휘둘러 베기 참격 (화산파 등 4프레임 보유 문파는 베기/올려베기 교차!)
     fIdx = (frames.length > 3 && (B.swingAlt % 2 === 1)) ? 3 : Math.min(frames.length - 1, 2);
     poseRot = 0.042;
   }
@@ -1223,50 +1561,123 @@ function drawHero(ctx, x, y, sc, sectId, rlm, t, atkP, mode){
   const dw = fr.w * uSc, dh = fr.h * uSc;
   const dx = -dw * fr.cx, dy = -dh;
 
-  const tintCol = isGhost ? 'rgba(56,189,248,0.52)' : (isClone ? 'rgba(192,132,252,0.46)' : null);
+  // 경지(1~100경) 및 장착 코스튬에 따라 캐릭터 의복 색채·채도·갑주 금속광이 직접 진화!
+  let charFilter = null;
+  let sheenCol = null;
+  if(!isGhost && !isClone){
+    const sat = (1 + rv.rlm * 0.0045 + rv.subIdx * 0.05).toFixed(2);
+    const bri = (1 + Math.min(0.14, rv.rlm * 0.0014)).toFixed(2);
+    if(cos && cos.id !== 'c0'){
+      const hDeg = cos.fx === 'prism' ? Math.round(hue) : (cos.hueShift || 0);
+      charFilter = 'hue-rotate('+hDeg+'deg) saturate(1.32) brightness('+bri+')';
+      sheenCol = colA(cos.col, 0.24);
+    }else if(rv.rlm >= 3){
+      const rShift = isPrism ? Math.round(hue) : ((rv.majorIdx * 14 + rv.subIdx * 4) % 360);
+      charFilter = (rv.rlm >= 15 ? ('hue-rotate('+rShift+'deg) ') : '') + 'saturate('+sat+') brightness('+bri+')';
+      if(rv.rlm >= 12) sheenCol = isPrism ? ('hsla('+hue+',100%,72%,0.28)') : colA(rThemeCol, Math.min(0.28, 0.08 + rv.rlm * 0.002));
+    }
+  }
+  const rlmGlaze = (!cos || cos.id === 'c0') && rv.rlm >= 9
+    ? (isPrism ? ('hsla('+hue+',95%,70%,0.18)') : colA(rThemeCol, Math.min(0.20, 0.06 + rv.rlm * 0.0014)))
+    : null;
+  const tintCol = isGhost ? 'rgba(56,189,248,0.55)' : (isClone ? 'rgba(192,132,252,0.48)' : (cos && cos.tint ? cos.tint : rlmGlaze));
+  const auraCol = (cos && cos.id !== 'c0') ? cos.col : (rv.rlm >= 6 ? rThemeCol : s.col);
 
   ctx.save();
   ctx.translate(0, hover + 2);
   if(atkP <= 0.04){
-    // 대기 중에는 발바닥 원점(0,0) 기준으로 상체만 미세 호흡
     const br = Math.sin(t * 3.4);
     ctx.scale(1 - br * 0.008, 1 + br * 0.014);
   }else{
     ctx.rotate(poseRot);
   }
 
-  // 참격 순간 잔상(Afterimage)
+  // 참격 순간 잔상 (경지가 높을수록 다중 신법 잔상 강화!)
   if(atkP > 0.14 && atkP <= 0.64 && !isGhost){
-    drawTintedFrame(ctx, fr, dx - 13, dy, dw, dh, colA(s.col, 0.45), 0.28);
+    drawTintedFrame(ctx, fr, dx - 13, dy, dw, dh, colA(auraCol, 0.48), 0.30);
+    if((cos && cos.fx === 'shadow') || rv.rlm >= 45){
+      drawTintedFrame(ctx, fr, dx - 25, dy, dw, dh, colA(rThemeCol, 0.55), 0.20);
+    }
   }
 
-  // 10경(절정고수)+ 호신 진기 & 13경(초절정)+ 검강 광채
-  if(rlm >= 9 && !isGhost && !isClone){
-    ctx.shadowColor = isPrism ? ('hsl('+hue+',100%,66%)') : s.col;
-    ctx.shadowBlur = rlm >= 92 ? 16 : (rlm >= 12 ? 10 : 6);
+  // 매 경지 소단계(초입/중기/대성/극진)마다 호신 진기 광채(shadowBlur) 강도 상승!
+  if(!isGhost && !isClone && (rv.rlm >= 2 || (cos && cos.id !== 'c0'))){
+    ctx.shadowColor = isPrism ? ('hsl('+hue+',100%,68%)') : auraCol;
+    ctx.shadowBlur = Math.min(20, 3 + Math.floor(rv.rlm * 0.16) + rv.subIdx * 2 + (cos && cos.id !== 'c0' ? 4 : 0));
   }
 
-  const drawn = drawTintedFrame(ctx, fr, dx, dy, dw, dh, tintCol, 1.0);
+  const drawn = drawTintedFrame(ctx, fr, dx, dy, dw, dh, tintCol, 1.0, charFilter, sheenCol);
   if(!drawn){
     ctx.fillStyle = s.col;
     ctx.beginPath(); ctx.arc(0, -52, 16, 0, Math.PI*2); ctx.fill();
   }
+
+  // [캐릭터 신체 장착 경지 표식 — 머리 위 관모·삼화취정·면류관·신관 & 어깨 호신견갑광!]
+  if(!isGhost && !isClone){
+    // 10경(절정고수)+ 양어깨 호신 강기 불꽃 견갑광
+    if(rv.rlm >= 9){
+      const shCol = isPrism ? ('hsl('+((hue+40)%360)+',100%,74%)') : rThemeCol;
+      [-13, 11].forEach((sx, si) => {
+        ctx.fillStyle = colA(shCol, 0.75);
+        ctx.beginPath();
+        ctx.arc(sx, -72 + Math.sin(t*4 + si)*1.2, 3.0 + Math.min(2.5, rv.rlm*0.025), 0, Math.PI*2);
+        ctx.fill();
+      });
+    }
+    // 관모·두광 8단계 진화 (캐릭터 정수리 위)
+    const headTopY = -dh + 4;
+    if(rv.crownLv === 1){
+      // 인당 진기문
+      ctx.fillStyle = rThemeCol;
+      ctx.beginPath(); ctx.arc(2, headTopY + 10, 2.4, 0, Math.PI*2); ctx.fill();
+    }else if(rv.crownLv === 2){
+      // 선풍 영기 머리띠
+      ctx.strokeStyle = rThemeCol; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(-4, headTopY + 8);
+      ctx.quadraticCurveTo(-18, headTopY + 6 + Math.sin(t*4)*4, -26, headTopY + 14);
+      ctx.stroke();
+    }else if(rv.crownLv === 3){
+      // 삼화취정(三花聚頂): 소단계에 따라 연화 불꽃 1~3송이 개화
+      const flCnt = Math.min(3, 1 + rv.subIdx);
+      for(let f=0; f<flCnt; f++){
+        const fx = (f - (flCnt-1)/2) * 8;
+        ctx.fillStyle = f===1 ? '#fde047' : rThemeCol;
+        ctx.beginPath(); ctx.arc(fx, headTopY - 4 + Math.sin(t*3+f)*1.5, 3.2, 0, Math.PI*2); ctx.fill();
+      }
+    }else if(rv.crownLv >= 4 && (!cos || (cos.fx !== 'dragon' && cos.fx !== 'prism'))){
+      // 4:백옥선관, 5:황금보관, 6:선제면류관, 7:신왕천신관, 8:창세무극신관
+      ctx.save();
+      ctx.translate(0, headTopY - 2);
+      ctx.fillStyle = rv.crownLv >= 8 ? ('hsl('+hue+',100%,72%)') : (rv.crownLv >= 5 ? '#facc15' : '#e0f2fe');
+      ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.2;
+      const cw2 = 6 + Math.min(6, (rv.crownLv - 3) * 1.3);
+      const ch2 = 6 + Math.min(7, (rv.crownLv - 3) * 1.4);
+      ctx.beginPath();
+      ctx.moveTo(-cw2, 0); ctx.lineTo(-cw2-2, -ch2*0.75); ctx.lineTo(-cw2*0.4, -ch2*0.4);
+      ctx.lineTo(0, -ch2); ctx.lineTo(cw2*0.4, -ch2*0.4); ctx.lineTo(cw2+2, -ch2*0.75); ctx.lineTo(cw2, 0);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
   ctx.restore();
 
-  // 실전 참격 초승달 검기 궤적 (무기를 실제로 휘두르는 포즈와 동기화)
-  drawWeaponSlashArc(ctx, atkP, isGhost ? '#38bdf8' : (isClone ? '#c084fc' : s.col), isPrism || hasHidden('h6000'), hue);
+  // 실전 참격 초승달 검기 궤적 (경지 색채 & 코스튬 색채 연동 + 고경지 이중 신검기!)
+  drawWeaponSlashArc(ctx, atkP, isGhost ? '#38bdf8' : (isClone ? '#c084fc' : auraCol), isPrism || hasHidden('h6000'), hue);
 
-  // [22경 생사경+] 주변 공전 음양 호신 보주 (2~4구)
-  if(rlm >= 21 && !isClone){
-    const orbCnt = rlm >= 92 ? 4 : rlm >= 36 ? 3 : 2;
-    for(let i=0; i<orbCnt; i++){
-      const ang = t * 2.6 + (Math.PI*2/orbCnt)*i;
-      const ox = Math.cos(ang) * 34;
-      const oy = centerY + 6 + Math.sin(ang) * 9;
+  // 코스튬 전면 관모 & 실시간 파티클
+  if(cos && !isGhost) drawCostumeFront(ctx, cos, centerY, hover, t, atkP, hue);
+
+  // [공전 호신 보주: 7경 1구 ~ 100경 8구 팔황창세주 + 소경지 상승 시 궤도 광휘 증가!]
+  if(rv.orbCnt > 0 && !isClone){
+    for(let i=0; i<rv.orbCnt; i++){
+      const ang = t * 2.6 + (Math.PI*2/rv.orbCnt)*i;
+      const ox = Math.cos(ang) * (32 + (i%2)*4);
+      const oy = centerY + 6 + Math.sin(ang) * 9.5;
       ctx.save();
-      ctx.fillStyle = isPrism ? ('hsl('+((hue+i*90)%360)+',100%,74%)') : (i%2===0 ? '#fef08a' : s.col);
-      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(ox, oy, 4.2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = isPrism ? ('hsl('+((hue+i*45)%360)+',100%,74%)') : (i%2===0 ? '#fef08a' : rThemeCol);
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 6 + rv.subIdx * 2;
+      ctx.beginPath(); ctx.arc(ox, oy, 3.6 + Math.min(1.6, rv.rlm*0.015), 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
   }
@@ -1436,8 +1847,8 @@ function openSynthResultModal(anyNew, records, logs){
 function pullEquip(cnt, cost){
   if(G.gem < cost){ toast('💎 영석이 부족합니다!'); return; }
   G.gem -= cost; G.pulls = (G.pulls||0) + cnt;
-  const maxUnlock = Math.min(21, 3 + Math.floor(G.maxStg / 14));
-  const stgBoost = Math.min(9, Math.floor(G.maxStg / 35));
+  const maxUnlock = Math.min(40, 3 + Math.floor(G.maxStg / 11));
+  const stgBoost = Math.min(25, Math.floor(G.maxStg / 24));
   let bestT = 0;
   for(let i=0; i<cnt; i++){
     let t = 0;
@@ -1565,7 +1976,7 @@ function tryBreakRealm(){
   if(G.rlm >= REALMS.length - 1){ toast('이미 100경지 [창세신경 극진] 정점에 도달했습니다!'); return; }
   const req = realmReq(G.rlm);
   if(G.qi < req){ toast('☯ 수련치가 부족합니다!'); return; }
-  G.qi -= req; G.rlm++;
+  G.qi -= req; G.rlm++; rlPvIdx = G.rlm;
   B.pillarTm = 1.3; B.hHp = calcStats().hp;
   toast('🐉 제 '+(G.rlm+1)+'경 ['+REALMS[G.rlm]+'] 돌파! 신위가 상승합니다!');
   saveGame(); updateHeaderUI(); renderPanel();
@@ -1590,9 +2001,20 @@ function tryBreakRealmAll(){
     G.qi -= req; G.rlm++; cnt++;
   }
   if(cnt <= 0){ toast('☯ 수련치가 부족합니다!'); return; }
+  rlPvIdx = G.rlm;
   B.pillarTm = 1.5; B.hHp = calcStats().hp;
   toast('🐉 연속 돌파 성공! (+'+cnt+'단계 ▶ 제 '+(G.rlm+1)+'경 '+REALMS[G.rlm]+')');
   saveGame(); updateHeaderUI(); renderPanel();
+}
+
+function setRealmPreview(idx){
+  rlPvIdx = Math.max(0, Math.min(REALMS.length - 1, idx));
+  renderPanel();
+}
+function stepRealmPreview(delta){
+  const base = rlPvIdx < 0 ? G.rlm : rlPvIdx;
+  rlPvIdx = Math.max(0, Math.min(REALMS.length - 1, base + delta));
+  renderPanel();
 }
 
 /* 5번 패치: 문파 변경은 오직 윤회전생 시에만 가능! */
@@ -1707,6 +2129,57 @@ function upgBeast(idx){
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
+/* 코스튬 해금 · 강화(Lv.1~10) · 능력치 장착 · 외형 착용(형상변환) */
+function pickCosPreview(cid){
+  selCosId = cid;
+  renderPanel();
+}
+
+function unlockOrUpgCostume(cid){
+  const c = getCostume(cid);
+  const lv = (G.cosOwn && G.cosOwn[cid]) || 0;
+  if(lv <= 0){
+    if(G.gem < c.cost){ toast('💎 영석이 부족합니다!'); return; }
+    G.gem -= c.cost;
+    G.cosOwn[cid] = 1;
+    G.eqCos = cid;
+    G.visCos = cid;
+    selCosId = cid;
+    B.hMax = calcStats().hp;
+    toast('👘 ['+c.nm+'] 해금 및 즉시 장착 완료! (보유 효과 영구 누적!)');
+  }else{
+    if(lv >= COS_MAX_LV){ toast('이미 최고 등급(Lv.'+COS_MAX_LV+') 코스튬입니다!'); return; }
+    const cost = cosUpgCost(c, lv);
+    if(G.gem < cost){ toast('💎 영석이 부족합니다!'); return; }
+    G.gem -= cost;
+    G.cosOwn[cid] = lv + 1;
+    selCosId = cid;
+    B.hMax = calcStats().hp;
+    toast('✨ ['+c.nm+'] Lv.'+(lv+1)+' 승급! 보유 효과 x'+cosLvMul(lv+1).toFixed(2)+'배 적용!');
+  }
+  saveGame(); updateHeaderUI(); renderPanel();
+}
+
+function equipCostumeAll(cid){
+  if(!((G.cosOwn && G.cosOwn[cid]) > 0)){ toast('먼저 코스튬을 해금해 주세요!'); return; }
+  G.eqCos = cid;
+  G.visCos = cid;
+  selCosId = cid;
+  B.hMax = calcStats().hp;
+  const c = getCostume(cid);
+  toast('⚔️ ['+c.nm+'] 능력치 & 외형 장착 완료!');
+  saveGame(); updateHeaderUI(); renderPanel();
+}
+
+function equipCostumeVisOnly(cid){
+  if(!((G.cosOwn && G.cosOwn[cid]) > 0)){ toast('먼저 코스튬을 해금해 주세요!'); return; }
+  G.visCos = cid;
+  selCosId = cid;
+  const c = getCostume(cid);
+  toast('🎨 외형 형상변환: ['+c.nm+'] 착용! (장착 능력치는 ['+getCostume(G.eqCos).nm+'] 유지)');
+  saveGame(); updateHeaderUI(); renderPanel();
+}
+
 /* =========================================================================
    7. UI 렌더링 (상단 헤더 · 5대 하단 탭 · 실시간 수치 표시)
    ========================================================================= */
@@ -1755,7 +2228,7 @@ function renderSkillBar(){
 
 function setTab(tab){
   curTab = tab;
-  ['train','skill','equip','realm','dungeon'].forEach(t=>{
+  ['train','skill','equip','costume','realm','dungeon'].forEach(t=>{
     const el = document.getElementById('nav_'+t);
     if(el) el.className = 'nbtn' + (t===tab ? ' on' : '');
   });
@@ -1880,6 +2353,67 @@ function renderPanel(){
       h += '</div></div>';
     }
 
+    else if(curTab === 'costume'){
+      const cs = S.cs;
+      const pvC = getCostume(selCosId || G.visCos || 'c0');
+      const eqC = getCostume(G.eqCos);
+      const visC = getCostume(G.visCos);
+      h += '<div class="card" style="border-color:'+pvC.col+'">'
+        + '<div class="sec-hd"><span class="sec-ti">👘 무림 의상각 (신의 코스튬)</span><span class="ulv">수집 '+cs.ownCnt+'/'+COSTUMES.length+' · 세트 x'+cs.setBonus.toFixed(2)+'</span></div>'
+        + '<div style="display:grid;grid-template-columns:116px 1fr;gap:8px;align-items:center;margin-top:6px;background:#080e1d;border:1px solid #233559;border-radius:9px;padding:7px">'
+        + '<div style="text-align:center">'
+        + '<canvas id="cosPvCv" width="110" height="128" style="width:110px;height:128px;border-radius:8px;background:#142219;border:1px solid '+pvC.col+'"></canvas>'
+        + '<div style="font-size:9px;color:#fde047;font-weight:900;margin-top:3px">'+pvC.ic+' '+pvC.nm+'</div>'
+        + '</div>'
+        + '<div style="min-width:0;font-size:10px;line-height:1.42">'
+        + '<div style="color:#f8fafc;font-weight:900">⚔️ 장착 능력치: <span style="color:'+eqC.col+'">'+eqC.ic+' '+eqC.nm+'</span></div>'
+        + '<div style="color:#a7f3d0;font-weight:800;margin-bottom:3px">└ '+eqC.actTxt+'</div>'
+        + '<div style="color:#f8fafc;font-weight:900">🎨 착용 외형: <span style="color:'+visC.col+'">'+visC.ic+' '+visC.nm+'</span></div>'
+        + '<div style="background:#0c162b;border:1px solid #1e3358;border-radius:6px;padding:4px 6px;margin-top:4px;color:#cbd5e1;font-size:9.5px">'
+        + '📊 <b style="color:#fde047">보유 누적 합산</b>: 공 +'+Math.round(cs.atk*100)+'% · 방 +'+Math.round(cs.def*100)+'% · 체 +'+Math.round(cs.hp*100)+'% · 치피 +'+Math.round(cs.crD*100)+'% · 은자/수련 +'+Math.round(cs.eco*100)+'% · 영석 +'+Math.round(cs.gem*100)+'%</div>'
+        + '</div></div>'
+        + '<div style="font-size:9.5px;color:#94a3b8;margin-top:5px">※ 코스튬은 <b>해금만 해도 모든 보유 효과가 영구 합산</b>되며, 능력치 장착과 외형 착용(룩변)을 자유롭게 분리할 수 있습니다.</div>'
+        + '</div>';
+
+      COSTUMES.forEach(c => {
+        const lv = (G.cosOwn && G.cosOwn[c.id]) || 0;
+        const owned = lv > 0;
+        const isEq = G.eqCos === c.id;
+        const isVis = G.visCos === c.id;
+        const isSel = (selCosId || G.visCos) === c.id;
+        const mulNow = owned ? cosLvMul(lv) : 1;
+        const upgCost = owned && lv < COS_MAX_LV ? cosUpgCost(c, lv) : 0;
+
+        h += '<div class="card" onclick="pickCosPreview(\''+c.id+'\')" style="cursor:pointer;border-color:'+(isEq?'#facc15':(isSel?c.col:'#243456'))+'">'
+          + '<div class="urow">'
+          + '<div class="uinfo">'
+          + '<div class="uname"><span style="color:'+c.col+'">'+c.ic+' '+c.nm+'</span> '
+          + '<span class="ulv" style="color:'+(owned?'#4ade80':'#94a3b8')+'">'+(owned?('Lv.'+lv+(lv>=COS_MAX_LV?' MAX':'')):'미보유')+'</span>'
+          + (isEq ? '<span class="ulv" style="background:#713f12;color:#fef08a;border-color:#facc15">⚔️장착중</span>' : '')
+          + (isVis ? '<span class="ulv" style="background:#1e1b4b;color:#c4b5fd;border-color:#818cf8">🎨외형중</span>' : '')
+          + '</div>'
+          + '<div class="ustat">📌 보유 효과'+(owned?'(x'+mulNow.toFixed(2)+' 적용중)':'')+': '+c.ownTxt+'</div>'
+          + '<div class="udesc" style="color:#93c5fd">⚡ 장착 고유효과: '+c.actTxt+'</div>'
+          + '</div>'
+          + '<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0" onclick="event.stopPropagation()">';
+
+        if(!owned){
+          h += '<button class="ubtn gem" onclick="unlockOrUpgCostume(\''+c.id+'\')">해금·장착<br>💎'+fmt(c.cost)+'</button>';
+        }else{
+          if(lv < COS_MAX_LV){
+            h += '<button class="ubtn gem" style="padding:4px 7px" onclick="unlockOrUpgCostume(\''+c.id+'\')">승급 Lv.'+(lv+1)+'<br>💎'+fmt(upgCost)+'</button>';
+          }else{
+            h += '<button class="ubtn" disabled style="padding:4px 7px">승급 MAX</button>';
+          }
+          h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">'
+            + '<button class="mbtn'+(isEq?' on':'')+'" style="padding:4px 5px" onclick="equipCostumeAll(\''+c.id+'\')">'+(isEq?'장착중':'⚔️장착')+'</button>'
+            + '<button class="mbtn'+(isVis?' on':'')+'" style="padding:4px 5px" onclick="equipCostumeVisOnly(\''+c.id+'\')">🎨외형</button>'
+            + '</div>';
+        }
+        h += '</div></div></div>';
+      });
+    }
+
     else if(curTab === 'realm'){
       const isMaxR = G.rlm >= REALMS.length - 1;
       const reqQi = realmReq(G.rlm);
@@ -1887,11 +2421,29 @@ function renderPanel(){
       const rlmMulTxt = rlmPow < 1000 ? rlmPow.toFixed(2) : fmt(rlmPow);
       const canMulti = countAffordableRealms();
       const pct100 = Math.round(((G.rlm + 1) / REALMS.length) * 100);
+      const pvIdx = (rlPvIdx < 0 || rlPvIdx >= REALMS.length) ? G.rlm : rlPvIdx;
+      const curMeta = getRealmVisualMeta(G.rlm);
+      const pvMeta  = getRealmVisualMeta(pvIdx);
+
       h += '<div class="card" style="border-color:#818cf8">'
-        + '<div class="sec-hd"><span class="sec-ti">🐉 무공 경지 (100단계 세분화)</span><span class="ulv">제 '+(G.rlm+1)+' / 100경 ('+pct100+'%)</span></div>'
-        + '<div style="font-size:14px;font-weight:900;color:#fef08a;margin:4px 0">현재 경지: 제 '+(G.rlm+1)+'경 · '+REALMS[G.rlm]+'</div>'
+        + '<div class="sec-hd"><span class="sec-ti">🐉 무공 경지 (1~100경 매 단계 외형 진화)</span><span class="ulv">제 '+(G.rlm+1)+' / 100경 ('+pct100+'%)</span></div>'
+        + '<div style="display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center;margin-top:6px;background:#080e1d;border:1px solid #263861;border-radius:9px;padding:7px">'
+        + '<div style="text-align:center">'
+        + '<canvas id="rlmPvCv" width="112" height="132" style="width:112px;height:132px;border-radius:8px;background:#142219;border:1px solid '+pvMeta.rCol+'"></canvas>'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:2px;margin-top:4px">'
+        + '<button class="mbtn" style="padding:2px 5px" onclick="stepRealmPreview(-1)">◀</button>'
+        + '<span style="font-size:9px;font-weight:900;color:#fde047;cursor:pointer" onclick="setRealmPreview('+G.rlm+')" title="내 현재 경지로 복귀">'+(pvIdx===G.rlm?'현재 ':'미리보기 ')+(pvIdx+1)+'경</span>'
+        + '<button class="mbtn" style="padding:2px 5px" onclick="stepRealmPreview(1)">▶</button>'
+        + '</div></div>'
+        + '<div style="min-width:0">'
+        + '<div style="font-size:13px;font-weight:900;color:#fef08a">현재: 제 '+(G.rlm+1)+'경 · '+REALMS[G.rlm]+'</div>'
         + '<div class="sprog" style="height:6px;margin:4px 0 5px"><div class="sfill" style="width:'+pct100+'%;background:linear-gradient(90deg,#6366f1,#e879f9,#facc15)"></div></div>'
-        + '<div class="udesc">경지 배율: 공격·방어·생명 <b style="color:#4ade80">x'+rlmMulTxt+'</b> · 은자·수련 +'+(G.rlm*4)+'% · 평타계수 +'+(G.rlm*0.075).toFixed(2)+'</div>'
+        + '<div class="udesc">공·방·체 <b style="color:#4ade80">x'+rlmMulTxt+'</b> · 은자·수련 +'+(G.rlm*4)+'% · 평타계수 +'+(G.rlm*0.075).toFixed(2)+'</div>'
+        + '<div style="background:#0c162b;border:1px solid #1e3358;border-radius:6px;padding:4px 6px;margin-top:4px;font-size:9.5px;color:#cbd5e1;line-height:1.38">'
+        + '✨ <b style="color:'+pvMeta.rCol+'">['+(pvIdx+1)+'경 '+REALMS[pvIdx]+'] 외형</b>: '+pvMeta.summary+'</div>'
+        + '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:4px">'
+        + [[0,'1경'],[9,'10경'],[15,'16경'],[27,'28경'],[42,'43경'],[76,'77경'],[99,'100경']].map(p=>'<button class="mbtn'+(pvIdx===p[0]?' on':'')+'" style="font-size:8.5px;padding:2px 4.5px" onclick="setRealmPreview('+p[0]+')">'+p[1]+'</button>').join('')
+        + '</div></div></div>'
         + '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px">'
         + '<button class="wide-btn" style="background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border-color:#c4b5fd" '+(isMaxR?'disabled':'')+' onclick="tryBreakRealm()">'
         + (isMaxR ? '🌌 100경지 [창세신경 극진] 정점 달성!' : ('⚡ ['+(G.rlm+2)+'경 '+REALMS[G.rlm+1]+'] 돌파 (☯ '+fmt(reqQi)+')'))+'</button>'
@@ -2032,16 +2584,22 @@ function loadFromSaveCode(){
   const raw = el ? el.value : '';
   try{
     const parsed = decodeSaveData(raw);
+    const savedTs = Number(parsed && parsed.ts) || 0;
     G = sanitizeLoadedState(parsed);
     G.started = true;
-    saveGame();
     applyTheme();
     spawnEnemy(false);
     B.hHp = calcStats().hp;
+    saveGame();
     updateHeaderUI();
     renderPanel();
     closeModal();
-    toast('✅ 이어하기 성공! ['+heroTitle()+' · '+G.stg+'관문] 데이터를 복원했습니다!');
+    const offSec = savedTs > 0 ? Math.floor((Date.now() - savedTs) / 1000) : 0;
+    if(offSec >= 35){
+      applyOfflineProgress(offSec, '코드 복원 + 오프라인 방치');
+    }else{
+      toast('✅ 이어하기 성공! ['+heroTitle()+' · '+G.stg+'관문] 데이터를 복원했습니다!');
+    }
   }catch(err){
     toast('⚠️ ' + (err && err.message ? err.message : '코드 해독에 실패했습니다.'));
   }
@@ -2142,6 +2700,7 @@ function openInfoModal(){
     + '• 방어 관통: <b>'+Math.floor(S.prc*100)+'%</b> / 보스 피해: <b>'+Math.floor(S.bossDmg*100)+'%</b><br>'
     + '• 생명력 흡혈: <b>'+Math.floor(S.vamp*100)+'%</b> / 무공 쿨감: <b>'+Math.floor(S.cdr*100)+'%</b><br>'
     + '• 은자 배율: <b>x'+S.ecoMul.toFixed(2)+'</b> / 수련치: <b>x'+S.qiMul.toFixed(2)+'</b> / 영석(2배 적용): <b style="color:#38bdf8">x'+S.gemMul.toFixed(2)+'</b><br>'
+    + '• 👘 장착 코스튬: <b style="color:#facc15">'+getCostume(G.eqCos).nm+'</b> (보유 '+S.cs.ownCnt+'/'+COSTUMES.length+' · 세트 x'+S.cs.setBonus.toFixed(2)+')<br>'
     + '• 👻 전생영혼 화력: <b style="color:#7dd3fc">'+fmt(S.soulEffAtk)+'</b></div>');
 }
 
@@ -2240,7 +2799,120 @@ function confirmSectChoice(){
 /* =========================================================================
    9. 메인 60FPS 게임 루프 & 전장 렌더링
    ========================================================================= */
-let lastTs = performance.now(), secAcc = 0;
+let lastTs = performance.now(), lastWallMs = Date.now(), secAcc = 0;
+
+function fmtDuration(sec){
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if(h > 0) return h + '시간 ' + m + '분 ' + r + '초';
+  if(m > 0) return m + '분 ' + r + '초';
+  return r + '초';
+}
+
+/* 오프라인 · 화면 꺼짐 · 백그라운드 폐관수련 자동 사냥 & 관문 돌파 정산 엔진 (최대 24시간 누적) */
+function applyOfflineProgress(rawSec, sourceLabel){
+  if(!G.started || G.pendingSectChange) return null;
+  const sec = Math.min(86400, Math.floor(Number(rawSec) || 0));
+  if(sec < 12) return null;
+
+  let S = calcStats();
+  const critFactor = 1 + (S.crR / 100) * (S.crD - 1);
+  const prcFactor  = 1 + S.prc * 0.38;
+  const dblFactor  = 1 + S.dblChance * 0.85;
+  const estDps = Math.max(1, S.atk * S.basicMul * S.spd * critFactor * prcFactor * dblFactor + S.soulEffAtk * 1.2);
+
+  const startStg = G.stg;
+  let remSec = sec;
+
+  // 자동 진격(autoStg) ON 상태일 때, 현재 화력·방어력으로 격파 가능한 보스 관문까지 오프라인 자동 등반!
+  if(G.autoStg){
+    let climbGuard = 0;
+    while(climbGuard++ < 400 && remSec > 8){
+      const bHp  = stageEnemyHp(G.stg, true);
+      const bAtk = stageEnemyAtk(G.stg, true);
+      const bossDps = estDps * S.bossDmg;
+      const clearTime = (bHp / Math.max(1, bossDps)) + (5 / Math.max(0.8, S.spd * 0.85));
+      const taken = calcTakenDamage(bAtk, S, true);
+      const canSurvive = (taken < S.hp * 0.72) || (bossDps >= bHp * 0.8);
+      if(clearTime <= 14 && canSurvive && remSec >= Math.max(4, clearTime)){
+        remSec -= Math.max(3.5, Math.min(12, clearTime));
+        G.stg++;
+        if(G.stg > G.maxStg) G.maxStg = G.stg;
+        G.wave = 0;
+      }else{
+        break;
+      }
+    }
+    if(G.stg !== startStg) S = calcStats();
+  }
+
+  // 도달한 주력 관문에서 남은 시간 전체 자동 사냥 정산
+  const mobHp = stageEnemyHp(G.stg, false);
+  const hitsPerKill = Math.max(1, Math.ceil(mobHp / Math.max(1, (estDps / Math.max(1, S.spd)))));
+  const killRate = Math.max(0.38, Math.min(3.4, (S.spd / hitsPerKill) * 0.92));
+  const kills = Math.max(1, Math.floor(sec * killRate));
+  const bossKills = G.autoStg ? Math.floor(kills / 12) : 0;
+  const effKillUnits = kills + bossKills * 4.5;
+
+  const gldGain = Math.max(1, Math.floor(stageGold(G.stg) * effKillUnits * S.ecoMul));
+  const qiGain  = Math.max(1, Math.floor((8 + G.stg * 3.8) * effKillUnits * S.qiMul));
+  const gemGain = Math.max(2, Math.floor((kills * 0.34 * (4 + G.stg * 0.26) + bossKills * (22 + G.stg * 1.4)) * S.gemMul));
+
+  G.gld += gldGain;
+  G.qi  += qiGain;
+  G.gem += gemGain;
+
+  // 오프라인 장비 획득 (최대 300회 드랍 시뮬레이션으로 35등급 인벤토리·도감 자동 누적)
+  const rawDrops = Math.floor(kills * 0.14) + bossKills;
+  const simDrops = Math.min(300, rawDrops);
+  const packMul  = simDrops > 0 ? Math.max(1, Math.floor(rawDrops / simDrops)) : 0;
+  const maxDrop  = Math.min(39, Math.floor((G.stg - 1) / 10));
+  let totalEquipGained = 0;
+  for(let i=0; i<simDrops; i++){
+    const sl = SLOTS[Math.floor(Math.random() * SLOTS.length)];
+    const tier = Math.min(maxDrop, Math.floor(Math.pow(Math.random(), 2.15) * (maxDrop + 1)));
+    gainEquipItem(sl.id, tier, packMul, true);
+    totalEquipGained += packMul;
+  }
+
+  spawnEnemy(false);
+  B.hHp = calcStats().hp;
+  saveGame();
+  updateHeaderUI();
+  renderPanel();
+
+  const res = {sec, startStg, endStg:G.stg, kills, gldGain, qiGain, gemGain, totalEquipGained};
+
+  if(sec >= 35){
+    openOfflineRewardModal(res, sourceLabel);
+  }else{
+    toast('🌙 폐관수련(' + fmtDuration(sec) + ') 보상: 🪙+' + fmt(gldGain) + ' · 💎+' + fmt(gemGain) + ' · ☯+' + fmt(qiGain), 2400);
+  }
+  return res;
+}
+
+function openOfflineRewardModal(r, sourceLabel){
+  const stgRow = r.endStg > r.startStg
+    ? ('<div style="background:rgba(16,185,129,0.16);border:1px solid #34d399;border-radius:8px;padding:6px 8px;margin-bottom:7px;font-size:11px;font-weight:900;color:#a7f3d0">'
+       + '🚀 오프라인 자동 진격 성공! 제 ' + r.startStg + '관문 ▶ <span style="color:#fde047">제 ' + r.endStg + '관문 (+'+(r.endStg-r.startStg)+')</span></div>')
+    : '';
+  showModal('<div class="mhd"><span class="mti">🌙 ' + (sourceLabel || '폐관수련(오프라인 방치)') + ' 보상 정산</span><button class="mcls" onclick="closeModal()">수령 완료</button></div>'
+    + '<div style="font-size:11px;color:#cbd5e1;margin-bottom:7px">강호를 비운 <b style="color:#fde047">' + fmtDuration(r.sec) + '</b> 동안 협객이 쉼 없이 적을 베고 내공을 쌓았습니다! (최대 24시간 누적)</div>'
+    + stgRow
+    + '<div style="background:#091020;border:1px solid #24365c;border-radius:10px;padding:9px 10px;font-size:11.5px;line-height:1.75">'
+    + '<div style="display:flex;justify-content:space-between"><span>⚔️ 오프라인 토벌 수</span><b style="color:#f8fafc">+' + fmt(r.kills) + ' 마리</b></div>'
+    + '<div style="display:flex;justify-content:space-between"><span>🪙 획득 은자</span><b style="color:#fde047">+' + fmt(r.gldGain) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between"><span>💎 획득 영석 (x2 적용)</span><b style="color:#38bdf8">+' + fmt(r.gemGain) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between"><span>☯ 획득 수련치</span><b style="color:#c084fc">+' + fmt(r.qiGain) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between"><span>📦 획득 장비 전리품</span><b style="color:#4ade80">+' + fmt(r.totalEquipGained) + ' 개</b></div>'
+    + '</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px">'
+    + '<button class="wide-btn" style="background:linear-gradient(135deg,#9333ea,#ec4899);color:#fff;border-color:#f9a8d4" onclick="closeModal();runSynthesis(SLOTS.map(s=>s.id))">🔥 전리품 일괄합성</button>'
+    + '<button class="wide-btn" onclick="closeModal()">⚡ 확인</button>'
+    + '</div>');
+}
 
 function renderBattleCanvas(nowSec){
   const cv = document.getElementById('battleCv');
@@ -2346,6 +3018,31 @@ function renderBattleCanvas(nowSec){
   ctx.restore();
 }
 
+function renderRealmPreviewCanvas(nowSec){
+  if(curTab !== 'realm') return;
+  const cv = document.getElementById('rlmPvCv');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const pvIdx = (rlPvIdx < 0 || rlPvIdx >= REALMS.length) ? G.rlm : rlPvIdx;
+  drawSceneBg(ctx, cv.width, cv.height, G.stg + pvIdx, nowSec);
+  const cyc = nowSec % 1.75;
+  const pvAtk = cyc < 0.52 ? (1 - cyc / 0.52) : 0;
+  drawHero(ctx, cv.width*0.48 + (pvAtk > 0.15 && pvAtk <= 0.64 ? 7 : 0), 118, 0.70, G.sect, pvIdx, nowSec, pvAtk, 'main');
+}
+
+function renderCostumePreviewCanvas(nowSec){
+  if(curTab !== 'costume') return;
+  const cv = document.getElementById('cosPvCv');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  drawSceneBg(ctx, cv.width, cv.height, G.stg, nowSec);
+  const cyc = nowSec % 1.7;
+  const pvAtk = cyc < 0.52 ? (1 - cyc / 0.52) : 0;
+  drawHero(ctx, cv.width*0.48 + (pvAtk > 0.15 && pvAtk <= 0.64 ? 7 : 0), 116, 0.72, G.sect, G.rlm, nowSec, pvAtk, 'main', selCosId || G.visCos || 'c0');
+}
+
 function renderSectPreviewCanvas(nowSec){
   const m = document.getElementById('sectModal');
   if(!m || !m.classList.contains('on')) return;
@@ -2374,9 +3071,10 @@ function tickCombat(dt){
   if(B.stunLeft > 0) B.stunLeft = Math.max(0, B.stunLeft - dt);
   if(B.reviveCd > 0) B.reviveCd = Math.max(0, B.reviveCd - dt);
 
-  // 2700pt 진룡호체(4%/s) + 11000pt 불멸혈제체(+6%/s) 상시 재생
-  if((hasHidden('h2700') || hasHidden('h11000')) && B.hHp > 0 && B.hHp < B.hMax){
-    const regRate = (hasHidden('h2700') ? 0.04 : 0) + (hasHidden('h11000') ? 0.06 : 0);
+  // 2700pt 진룡호체(4%/s) + 11000pt 불멸혈제체(+6%/s) + 주작코스튬(+3%/s) 상시 재생
+  const cosReg = (S.cs && S.cs.regen) ? S.cs.regen : 0;
+  if((hasHidden('h2700') || hasHidden('h11000') || cosReg > 0) && B.hHp > 0 && B.hHp < B.hMax){
+    const regRate = (hasHidden('h2700') ? 0.04 : 0) + (hasHidden('h11000') ? 0.06 : 0) + cosReg;
     B.hHp = Math.min(B.hMax, B.hHp + B.hMax * regRate * dt);
   }
 
@@ -2564,6 +3262,12 @@ function tickCombat(dt){
 
 function mainLoop(ts){
   try{
+    const nowWall = Date.now();
+    const wallGapSec = (nowWall - lastWallMs) / 1000;
+    lastWallMs = nowWall;
+    if(wallGapSec >= 15 && G.started && !G.pendingSectChange){
+      applyOfflineProgress(wallGapSec, '화면 복귀 방치');
+    }
     const dt = Math.min(0.08, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
     const nowSec = ts / 1000;
@@ -2571,6 +3275,8 @@ function mainLoop(ts){
     if(G.started) tickCombat(dt);
     renderBattleCanvas(nowSec);
     renderSectPreviewCanvas(nowSec);
+    renderCostumePreviewCanvas(nowSec);
+    renderRealmPreviewCanvas(nowSec);
 
     secAcc += dt;
     if(secAcc >= 0.4){
@@ -2604,7 +3310,31 @@ function mainLoop(ts){
 
   if(!G.started) openSectModal('start');
   else if(G.pendingSectChange) openSectModal('rebirth');
-  setInterval(saveGame, 8000);
+  else if(pendingBootOfflineSec >= 12){
+    const secToApply = pendingBootOfflineSec;
+    pendingBootOfflineSec = 0;
+    applyOfflineProgress(secToApply, '폐관수련(오프라인 방치)');
+  }
+
+  // 탭 닫기·새로고침·카카오톡/브라우저 전환 시 즉시 자동 저장 + 복귀 시 방치 보상 정산!
+  window.addEventListener('pagehide', saveGame);
+  window.addEventListener('beforeunload', saveGame);
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'hidden'){
+      lastWallMs = Date.now();
+      saveGame();
+    }else if(document.visibilityState === 'visible'){
+      const nowW = Date.now();
+      const baseTs = Math.max(lastWallMs || 0, Number(G.ts) || 0);
+      lastWallMs = nowW;
+      const awaySec = baseTs > 0 ? Math.floor((nowW - baseTs) / 1000) : 0;
+      if(awaySec >= 12 && G.started && !G.pendingSectChange){
+        applyOfflineProgress(awaySec, '폐관수련(백그라운드 방치)');
+      }
+    }
+  });
+
+  setInterval(saveGame, 5000);
   requestAnimationFrame(mainLoop);
 })();
 </script>
