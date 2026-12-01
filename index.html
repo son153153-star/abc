@@ -710,29 +710,51 @@ function drawEscortItem(wpn,col,t,idx){
   ctx.shadowBlur=0;
 }
 
+// HSL 값을 항상 안전한 #RRGGBB 16진수 색상으로 변환 (창세신경 무지개 그라데이션 오류 방지)
+function hslToHex(h,s,l){
+  h=((h%360)+360)%360;s/=100;l/=100;
+  const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+  let r=0,g=0,b=0;
+  if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}
+  else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}
+  const toH=v=>Math.max(0,Math.min(255,Math.round((v+m)*255))).toString(16).padStart(2,'0');
+  return '#'+toH(r)+toH(g)+toH(b);
+}
+
 function drawHero(t){
   const s=getSect(),sc=s[2],rc=s[3],ac=s[4],hat=s[5],wpn=s[6],rlm=G.rlm;
   const wT=G.eq.wpn+1,aT=G.eq.arm+1,hT=G.eq.hlm+1,sT=G.eq.sho+1,rT=G.eq.rng+1,mT=G.eq.amu+1;
   const maxT=Math.max(wT,aT,hT,sT,rT,mT,1);
-  const rainbow=`hsl(${(t*110)%360},95%,65%)`;
+  const rainbow=hslToHex(t*110,95,65);
   const auraCol=rlm>=14?rainbow:(rlm>=10?'#fde047':(maxT>=9?GRADES[maxT-1][2]:sc));
   const hoverY=rlm>=5?(-7-Math.min(10,(rlm-4)*1.3)+Math.sin(t*3.8)*3.8):Math.sin(t*4.6)*2.4;
   const wind=Math.sin(t*5.8)*6,lx=P.x+P.lunge*34,gy=H*0.76;
   ctx.save();ctx.translate(lx,gy);ctx.scale(1.08,1.08);
 
-  // [경지 11+] 등 뒤 거대 수호 천신 법상 (반선경~창세신경)
+  // [경지 11+] 등 뒤 거대 수호 천신 법상 (각진 갑주·삼지 천관·번뜩이는 안광)
   if(rlm>=11){
     ctx.save();
-    const fSc=rlm>=13?1.25:1.05,fCol=rlm>=14?rainbow:(rlm>=12?'#fde047':sc);
-    ctx.translate(-8,-56+Math.sin(t*2.4)*4);ctx.scale(fSc,fSc);
-    ctx.globalAlpha=0.22+Math.sin(t*3.5)*0.06;
-    ctx.fillStyle=fCol;ctx.strokeStyle='#fff';ctx.lineWidth=1.2;
-    ctx.shadowColor=fCol;ctx.shadowBlur=18;
-    // 법상 상반신 실루엣 + 거대 어깨 + 두상 + 관
-    ctx.beginPath();ctx.moveTo(-28,28);ctx.quadraticCurveTo(-34,-8,-18,-22);ctx.lineTo(18,-22);ctx.quadraticCurveTo(34,-8,28,28);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.arc(0,-34,13,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.moveTo(-10,-44);ctx.lineTo(0,-58);ctx.lineTo(10,-44);ctx.closePath();ctx.fill();
-    ctx.globalAlpha=0.8;ctx.fillStyle='#fff';ctx.fillRect(-5,-36,3.5,2.2);ctx.fillRect(2.5,-36,3.5,2.2);
+    const fSc=rlm>=13?1.18:1.0,fCol=rlm>=14?rainbow:(rlm>=12?'#fde047':sc);
+    ctx.translate(-10,-54+Math.sin(t*2.4)*4);ctx.scale(fSc,fSc);
+    ctx.shadowColor=fCol;ctx.shadowBlur=16;
+    // 법상 배후 성륜
+    ctx.globalAlpha=0.28;ctx.strokeStyle=fCol;ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.arc(0,-24,26,0,Math.PI*2);ctx.stroke();
+    // 역삼각 천신 갑주 상체 + 날카로운 양어깨 견갑
+    const fg2=ctx.createLinearGradient(0,-42,0,28);
+    fg2.addColorStop(0,fCol+'99');fg2.addColorStop(0.6,fCol+'33');fg2.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.globalAlpha=0.42;ctx.fillStyle=fg2;ctx.strokeStyle='#fff';ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.moveTo(-22,26);ctx.lineTo(-28,-12);ctx.lineTo(-40,-24);ctx.lineTo(-18,-22);ctx.lineTo(0,-16);ctx.lineTo(18,-22);ctx.lineTo(40,-24);ctx.lineTo(28,-12);ctx.lineTo(22,26);ctx.closePath();ctx.fill();ctx.stroke();
+    // 가슴 신핵 보석
+    ctx.globalAlpha=0.65;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(4,-4);ctx.lineTo(0,2);ctx.lineTo(-4,-4);ctx.closePath();ctx.fill();
+    // 각진 무신 두상 + 삼지 천관
+    ctx.globalAlpha=0.38;ctx.fillStyle=fCol;ctx.strokeStyle='#fff';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-10,-42);ctx.lineTo(10,-42);ctx.lineTo(8,-26);ctx.lineTo(0,-22);ctx.lineTo(-8,-26);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-11,-42);ctx.lineTo(-16,-56);ctx.lineTo(-5,-47);ctx.lineTo(0,-62);ctx.lineTo(5,-47);ctx.lineTo(16,-56);ctx.lineTo(11,-42);ctx.closePath();ctx.fill();ctx.stroke();
+    // 날카로운 천신 안광
+    ctx.globalAlpha=0.92;ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.moveTo(-7,-36);ctx.lineTo(-2,-34);ctx.lineTo(-6,-33);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(7,-36);ctx.lineTo(2,-34);ctx.lineTo(6,-33);ctx.closePath();ctx.fill();
     ctx.shadowBlur=0;ctx.restore();
   }
 
@@ -1112,45 +1134,47 @@ function drawArena(t){
 // 7. 메인 루프
 let lastT=performance.now(),saveAcc=0,uiAcc=0;
 function loop(now){
-  const dt=Math.min(0.1,(now-lastT)/1000);lastT=now;
-  camShake=Math.max(0,camShake-dt*18);
-  if(G.started){
-    P.lunge=Math.max(0,P.lunge-dt*3.8);
-    E.lunge=Math.max(0,E.lunge-dt*3.8);
-    E.hit=Math.max(0,E.hit-dt*4.5);
-    P.hp=Math.min(P.mhp,P.hp+P.mhp*0.035*dt);
+  try{
+    const dt=Math.min(0.1,(now-lastT)/1000);lastT=now;
+    camShake=Math.max(0,camShake-dt*18);
+    if(G.started){
+      P.lunge=Math.max(0,P.lunge-dt*3.8);
+      E.lunge=Math.max(0,E.lunge-dt*3.8);
+      E.hit=Math.max(0,E.hit-dt*4.5);
+      P.hp=Math.min(P.mhp,P.hp+P.mhp*0.035*dt);
 
-    P.atkT+=dt*ST.spd;
-    if(P.atkT>=1){P.atkT=0;P.lunge=0.85;dealDmg(1,false)}
+      P.atkT+=dt*ST.spd;
+      if(P.atkT>=1){P.atkT=0;P.lunge=0.85;dealDmg(1,false)}
 
-    for(let i=0;i<4;i++){
-      if(P.cd[i]>0)P.cd[i]=Math.max(0,P.cd[i]-dt);
-      if(G.autoSk&&G.sk[i]>0&&P.cd[i]<=0&&E.hp>0)useSkill(i);
-    }
-    if(E.boss&&E.tm>0){
-      E.tm-=dt;
-      const bt=document.getElementById('ui-btm');
-      bt.style.display='block';bt.textContent=`⏱ ${Math.max(0,E.tm).toFixed(1)}s`;
-      if(E.tm<=0){
-        if(dngMode){toast('⏱ 비경 제한시간 초과!');dngMode=null}
-        else{toast('⏱ 보스 격파 실패! 수련 후 재도전하세요.');G.autoStg=false;updHdr()}
-        spawnEnemy(false);
+      for(let i=0;i<4;i++){
+        if(P.cd[i]>0)P.cd[i]=Math.max(0,P.cd[i]-dt);
+        if(G.autoSk&&G.sk[i]>0&&P.cd[i]<=0&&E.hp>0)useSkill(i);
       }
-    }else{document.getElementById('ui-btm').style.display='none'}
+      if(E.boss&&E.tm>0){
+        E.tm-=dt;
+        const bt=document.getElementById('ui-btm');
+        bt.style.display='block';bt.textContent=`⏱ ${Math.max(0,E.tm).toFixed(1)}s`;
+        if(E.tm<=0){
+          if(dngMode){toast('⏱ 비경 제한시간 초과!');dngMode=null}
+          else{toast('⏱ 보스 격파 실패! 수련 후 재도전하세요.');G.autoStg=false;updHdr()}
+          spawnEnemy(false);
+        }
+      }else{document.getElementById('ui-btm').style.display='none'}
 
-    E.atkT+=dt*0.76;
-    if(E.atkT>=1&&E.hp>0){
-      E.atkT=0;E.lunge=0.6;
-      const eDmg=(E.boss?24:10)*Math.pow(1.44,G.stg-1);
-      P.hp=Math.max(0,P.hp-eDmg);
-      if(P.hp<=0){P.hp=P.mhp;if(E.boss){dngMode=null;G.autoStg=false;toast('💀 체력 고갈! 갑옷/체력 수련 후 재도전하세요.');spawnEnemy(false);updHdr()}}
-      updHp();
+      E.atkT+=dt*0.76;
+      if(E.atkT>=1&&E.hp>0){
+        E.atkT=0;E.lunge=0.6;
+        const eDmg=(E.boss?24:10)*Math.pow(1.44,G.stg-1);
+        P.hp=Math.max(0,P.hp-eDmg);
+        if(P.hp<=0){P.hp=P.mhp;if(E.boss){dngMode=null;G.autoStg=false;toast('💀 체력 고갈! 갑옷/체력 수련 후 재도전하세요.');spawnEnemy(false);updHdr()}}
+        updHp();
+      }
+      updSkCd();
+      saveAcc+=dt;if(saveAcc>=5){saveAcc=0;saveGame()}
+      uiAcc+=dt;if(uiAcc>=1&&curTab===4){uiAcc=0;renderTab()}
     }
-    updSkCd();
-    saveAcc+=dt;if(saveAcc>=5){saveAcc=0;saveGame()}
-    uiAcc+=dt;if(uiAcc>=1&&curTab===4){uiAcc=0;renderTab()}
-  }
-  drawArena(now/1000);
+    drawArena(now/1000);
+  }catch(err){console.error(err)}
   requestAnimationFrame(loop);
 }
 
