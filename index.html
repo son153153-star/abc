@@ -2386,63 +2386,67 @@ function getSynthNeed(t){
 }
 function executeAbyssPullsOnSlot(slotId, totalCnt){
   if(totalCnt <= 0) return -1;
-  // 신역 고대소환: 500관문 이후 개방, 최고 관문(maxStg)을 실제로 높게 등반해야 상위 등급(최대 220등급) 소환 해금! (221~250등급은 오직 합성 전용!)
-  const abyssMax = Math.min(219, 92 + Math.floor(Math.pow(Math.max(0, G.maxStg - 500), 0.64) * 0.27));
-  const abyssMin = Math.max(70, abyssMax - 24);
+  const bestStg = Math.max(G.stg || 1, G.maxStg || 1);
+  const abyssMax = Math.min(219, 98 + Math.floor(Math.pow(Math.max(0, bestStg - 100), 0.65) * 0.28));
+  const abyssMin = Math.max(75, abyssMax - 22);
   const counts = Array(EQ_TIERS).fill(0);
-  const SAMPLE = 4000;
+  const SAMPLE = 5000;
   const rollAbyss = () => {
     const r = Math.random();
-    if(r < 0.002) return abyssMax;
-    if(r < 0.015) return Math.max(abyssMin, abyssMax - 1 - Math.floor(Math.random()*4));
-    if(r < 0.10)  return Math.max(abyssMin, abyssMax - 5 - Math.floor(Math.random()*6));
-    return abyssMin + Math.floor(Math.pow(Math.random(), 1.8) * Math.max(1, abyssMax - abyssMin - 4));
+    if(r < 0.0025) return abyssMax;
+    if(r < 0.018)  return Math.max(abyssMin, abyssMax - 1 - Math.floor(Math.random()*4));
+    if(r < 0.12)   return Math.max(abyssMin, abyssMax - 5 - Math.floor(Math.random()*6));
+    return abyssMin + Math.floor(Math.pow(Math.random(), 1.75) * Math.max(1, abyssMax - abyssMin - 4));
   };
   if(totalCnt <= SAMPLE){
     for(let i=0; i<totalCnt; i++) counts[rollAbyss()]++;
   }else{
-    const mul = Math.floor(totalCnt / SAMPLE), rem = totalCnt % SAMPLE;
-    for(let i=0; i<SAMPLE; i++) counts[rollAbyss()] += mul;
-    for(let i=0; i<rem; i++) counts[rollAbyss()]++;
+    const mul = totalCnt / SAMPLE;
+    for(let i=0; i<SAMPLE; i++) counts[rollAbyss()]++;
+    for(let t=0; t<EQ_TIERS; t++){
+      if(counts[t] > 0) counts[t] = safeFin(Math.max(1, Math.floor(counts[t] * mul)), 1e280);
+    }
   }
   const prevMax = getMaxOwnedTier(slotId);
   let bestT = 0;
   for(let t=0; t<EQ_TIERS; t++){
-    if(counts[t] > 0){ G.inv[slotId][t] = (G.inv[slotId][t] || 0) + counts[t]; bestT = t; }
+    if(counts[t] > 0){ G.inv[slotId][t] = safeAdd(G.inv[slotId][t] || 0, counts[t]); bestT = t; }
   }
   if(bestT > prevMax){ G.newTier[slotId] = bestT; if(bestT > G.eq[slotId]) G.eq[slotId] = bestT; }
   return bestT;
 }
 function pullAbyssEquip(mode){
   const unitCost = 100000000; // 1회당 1억 영석!
-  if(G.maxStg < 500){ toast('⚠️ 신역 고대소환은 500관문 돌파 후 해금됩니다!'); return; }
-  if(G.gem < unitCost){ toast('💎 영석이 부족합니다! (신역 소환 1회당 💎1억 필요)'); return; }
+  const curGem = safeFin(G.gem, 0);
+  if(curGem < unitCost){ toast('💎 영석이 부족합니다! (신역 소환 1회당 💎1억 필요)'); return; }
   let pulls = 0;
   if(mode === '100'){
-    if(G.gem < unitCost * 100){ toast('💎 100억 영석이 필요합니다!'); return; }
-    pulls = 100; G.gem -= unitCost * 100;
+    if(curGem < unitCost * 100){ toast('💎 100억 영석이 필요합니다!'); return; }
+    pulls = 100;
+    G.gem = Math.max(0, curGem - unitCost * 100);
     const bt = executeAbyssPullsOnSlot(selEqSlot, pulls);
     const sl = SLOTS.find(x=>x.id===selEqSlot);
     toast('🌌 신역 100회 소환! 최고 ['+itemName(sl, bt)+' ('+(bt+1)+'등급)] 획득!');
   }else if(mode === 'all_single'){
-    pulls = Math.min(5000000, Math.floor(G.gem / unitCost));
+    pulls = safeFin(Math.floor(curGem / unitCost), 1e280);
     if(pulls <= 0){ toast('💎 영석이 부족합니다!'); return; }
-    G.gem -= pulls * unitCost;
+    // 대량 영석(1경 이상) 보유 시 부동소수점 잔여 없이 깔끔하게 0원 전액 올인!
+    G.gem = curGem >= 1e16 ? 0 : Math.max(0, curGem - pulls * unitCost);
     const bt = executeAbyssPullsOnSlot(selEqSlot, pulls);
     const sl = SLOTS.find(x=>x.id===selEqSlot);
-    toast('🌌 ['+sl.nm+'] 신역 올인 '+fmt(pulls)+'회 소환! 최고 ['+(bt+1)+'등급] 획득!');
+    toast('🌌 ['+sl.nm+'] 영석 전액 신역올인(+'+fmt(pulls)+'회)! 최고 ['+(bt+1)+'등급] 획득!');
   }else{
-    pulls = Math.min(6000000, Math.floor(G.gem / unitCost));
+    pulls = safeFin(Math.floor(curGem / unitCost), 1e280);
     if(pulls < 6){ toast('💎 6부위 균등 신역소환은 최소 💎6억이 필요합니다!'); return; }
-    G.gem -= pulls * unitCost;
+    G.gem = curGem >= 1e16 ? 0 : Math.max(0, curGem - pulls * unitCost);
     const each = Math.floor(pulls / 6);
-    let rem = pulls % 6, gBest = 0;
+    let rem = pulls <= 1e15 ? (pulls % 6) : 0, gBest = 0;
     SLOTS.forEach(s => {
       const n = each + (rem > 0 ? 1 : 0); if(rem > 0) rem--;
       const bt = executeAbyssPullsOnSlot(s.id, n);
       if(bt > gBest) gBest = bt;
     });
-    toast('🌌 6부위 균등 신역 올인(총 '+fmt(pulls)+'회)! 최고 ['+(gBest+1)+'등급] 획득!');
+    toast('🌌 6부위 영석 전액 신역올인(총 +'+fmt(pulls)+'회)! 최고 ['+(gBest+1)+'등급] 획득!');
   }
   G.pulls = safeAdd(G.pulls||0, pulls);
   saveGame(); updateHeaderUI(); renderPanel();
@@ -2458,9 +2462,10 @@ function executeBulkPullsOnSlot(slotId, totalCnt){
   if(totalCnt <= SAMPLE){
     for(let i=0; i<totalCnt; i++) counts[rollOnePullTier(maxUnlock, stgBoost)]++;
   }else{
-    const mul = Math.floor(totalCnt / SAMPLE);
-    const rem = totalCnt % SAMPLE;
-    for(let i=0; i<SAMPLE; i++) counts[rollOnePullTier(maxUnlock, stgBoost)] += mul;
+    const mul = totalCnt / SAMPLE;
+    const rem = totalCnt <= 1e15 ? (totalCnt % SAMPLE) : 0;
+    for(let i=0; i<SAMPLE; i++) counts[rollOnePullTier(maxUnlock, stgBoost)]++;
+    for(let t=0; t<EQ_TIERS; t++){ if(counts[t] > 0) counts[t] = safeFin(Math.floor(counts[t] * mul), 1e280); }
     for(let i=0; i<rem; i++) counts[rollOnePullTier(maxUnlock, stgBoost)]++;
     // 초대량 소환 시 최상위 잭팟 기댓값 보장
     const expJackpot = Math.floor(totalCnt * 0.0018);
@@ -2490,9 +2495,14 @@ function executeBulkPullsOnSlot(slotId, totalCnt){
 
 /* 보유 다이아(영석) 전량으로 최대 할인 묶음부터 1회(💎20) 단위까지 영혼까지 끌어모아 계산 */
 function calcAllInPullPlan(gems){
-  const safeGems = Math.min(300000000000, safeFin(gems, 0)); // 1회 올인당 최대 3,000억 영석(=2,000만회 소환) 안전 상한
-  if(safeGems < 20) return {pulls:0, cost:0};
-  let rem = Math.floor(safeGems), pulls = 0, cost = 0;
+  const g = safeFin(gems, 0);
+  if(g < 20) return {pulls:0, cost:0, spendAll:false};
+  // 대량 영석(1억 이상) 보유 시 부동소수점 오차 없이 전재산 100% 즉시 올인! (1만회=15만 영석 기준 회당 15영석)
+  if(g >= 100000000){
+    const p = safeFin(Math.floor(g / 15), 1e285);
+    return {pulls:p, cost:g, spendAll:true};
+  }
+  let rem = Math.floor(g), pulls = 0, cost = 0;
   const packs = [[10000,150000],[1000,16000],[100,1800],[10,200],[1,20]];
   for(let i=0; i<packs.length; i++){
     const cnt = Math.floor(rem / packs[i][1]);
@@ -2502,7 +2512,7 @@ function calcAllInPullPlan(gems){
       rem   -= cnt * packs[i][1];
     }
   }
-  return {pulls, cost};
+  return {pulls, cost, spendAll:false};
 }
 
 function pullEquip(cnt, cost){
@@ -2517,8 +2527,8 @@ function pullEquip(cnt, cost){
 function pullEquipAllIn(mode){
   const plan = calcAllInPullPlan(G.gem);
   if(plan.pulls <= 0){ toast('💎 영석이 부족합니다! (최소 💎20 필요)'); return; }
-  G.gem -= plan.cost;
-  G.pulls = (G.pulls||0) + plan.pulls;
+  G.gem = plan.spendAll ? 0 : Math.max(0, G.gem - plan.cost);
+  G.pulls = safeAdd(G.pulls||0, plan.pulls);
 
   if(mode === 'all6'){
     const baseEach = Math.floor(plan.pulls / 6);
@@ -2545,7 +2555,7 @@ function slotEnhCost(lv){ return safeExpCost(250, 1.28, lv, 650); }
 
 function countAffordableSlotEnh(sid){
   let lv = G.slotEnh[sid] || 0, g = G.gld, cnt = 0;
-  while(cnt < 2000){
+  while(cnt < 25000){
     const c = slotEnhCost(lv);
     if(g < c) break;
     g -= c; lv++; cnt++;
@@ -2565,7 +2575,7 @@ function enhSlot(sid){
 /* 전재산(모든 은자) 원클릭 일괄 슬롯강화 — 무기·갑옷·투구·신발·반지·옥패(액세서리) 모두 한 방에 강화! */
 function enhSlotMax(sid){
   let lv = G.slotEnh[sid] || 0, cnt = 0, spent = 0;
-  while(cnt < 2000){
+  while(cnt < 25000){
     const c = slotEnhCost(lv);
     if(G.gld < c) break;
     G.gld -= c; spent += c; lv++; cnt++;
@@ -2580,7 +2590,7 @@ function enhSlotMax(sid){
 
 function enhAllSlotsEven(){
   let cnt = 0, guard = 0;
-  while(guard++ < 3000){
+  while(guard++ < 25000){
     let bestId = null, bestC = Infinity;
     SLOTS.forEach(s => {
       const c = slotEnhCost(G.slotEnh[s.id]||0);
@@ -2629,7 +2639,7 @@ function buyTrain(key){
 
 function buyAllTrainEven(){
   let bought = 0, guard = 0;
-  while(guard++ < 600){
+  while(guard++ < 25000){
     let best = null, bestC = Infinity;
     TRAIN_DEFS.forEach(d=>{
       const lv = G.upg[d.k] || 0;
@@ -2806,7 +2816,7 @@ function upgBeast(idx){
 
 function upgAllBeastsEven(){
   let cnt = 0, guard = 0;
-  while(guard++ < 600){
+  while(guard++ < 25000){
     let bestI = -1, minC = Infinity;
     BEASTS.forEach((b, i) => {
       const c = safeExpCost(b.base, b.mul, G.bst[i]||0, 420);
@@ -2849,7 +2859,7 @@ function upgFantasyAlly(idx){
 function upgAllFantasyAlliesEven(){
   if(!Array.isArray(G.fAlly)) G.fAlly = [0,0,0,0,0];
   let cnt = 0, guard = 0;
-  while(guard++ < 600){
+  while(guard++ < 25000){
     let bestI = -1, minC = Infinity;
     FANTASY_ALLIES.forEach((a, i) => {
       const c = safeExpCost(a.base, a.mul, G.fAlly[i]||0, 420);
@@ -2943,7 +2953,7 @@ function upgOwnedCostumesAll(){
 /* 미보유 코스튬 해금 + 전 코스튬 승급 다이아 올인 일괄강화 (최소 비용 순으로 해금·승급 동시 진행!) */
 function allInCostumesAll(){
   let unlocked = 0, upged = 0, bestUnlockedId = null, guard = 0;
-  while(guard++ < 600){
+  while(guard++ < 25000){
     let bestAct = null, minCost = Infinity;
     COSTUMES.forEach(c => {
       const lv = (G.cosOwn && G.cosOwn[c.id]) || 0;
@@ -3195,10 +3205,13 @@ function renderPanel(){
               + '💎 이 부위 다이아 올인 소환 '+(ap.pulls>0?('(총 +'+fmt(ap.pulls)+'회)'):'(영석 부족)')+'</button>'
               + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;border-color:#99f6e4" '+(ap.pulls<6?'disabled':'')+' onclick="pullEquipAllIn(\'all6\')">'
               + '💎 6부위 일반 균등올인</button></div>'
-              + '<div style="display:grid;grid-template-columns:0.9fr 1.15fr 1fr;gap:4px;margin-top:5px">'
-              + '<button class="wide-btn" style="margin:0;padding:6px 4px;background:linear-gradient(135deg,#4c1d95,#7e22ce);color:#f3e8ff;border-color:#c084fc;font-size:9.5px" onclick="pullAbyssEquip(\'100\')">🌌 신역100회<br>(💎100억)</button>'
-              + '<button class="wide-btn" style="margin:0;padding:6px 4px;background:linear-gradient(135deg,#701a75,#db2777);color:#fff;border-color:#f472b6;font-size:9.5px" onclick="pullAbyssEquip(\'all_single\')">🌌 이 부위 신역올인<br>(101~220등급 해금)</button>'
-              + '<button class="wide-btn" style="margin:0;padding:6px 4px;background:linear-gradient(135deg,#991b1b,#dc2626);color:#fef08a;border-color:#fca5a5;font-size:9.5px" onclick="pullAbyssEquip(\'all6\')">🌌 6부위 신역올인<br>(회당 💎1억)</button></div>';
+              + (function(){
+                  const abCnt = Math.floor(safeFin(G.gem, 0) / 100000000);
+                  return '<div style="display:grid;grid-template-columns:0.85fr 1.2fr 1.05fr;gap:4px;margin-top:5px">'
+                    + '<button class="wide-btn" style="margin:0;padding:6px 3px;background:linear-gradient(135deg,#4c1d95,#7e22ce);color:#f3e8ff;border-color:#c084fc;font-size:9.5px" '+(abCnt<100?'disabled':'')+' onclick="pullAbyssEquip(\'100\')">🌌 신역100회<br>(💎100억)</button>'
+                    + '<button class="wide-btn" style="margin:0;padding:6px 3px;background:linear-gradient(135deg,#701a75,#db2777);color:#fff;border-color:#f472b6;font-size:9.5px" '+(abCnt<1?'disabled':'')+' onclick="pullAbyssEquip(\'all_single\')">🌌 이 부위 신역올인<br>'+(abCnt>0?('(총 +'+fmt(abCnt)+'회)'):'(💎1억 필요)')+'</button>'
+                    + '<button class="wide-btn" style="margin:0;padding:6px 3px;background:linear-gradient(135deg,#991b1b,#dc2626);color:#fef08a;border-color:#fca5a5;font-size:9.5px" '+(abCnt<6?'disabled':'')+' onclick="pullAbyssEquip(\'all6\')">🌌 6부위 신역올인<br>'+(abCnt>=6?('(부위당 +'+fmt(Math.floor(abCnt/6))+'회)'):'(💎6억 필요)')+'</button></div>';
+                })();
           })()
         + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px">'
         + '<button class="wide-btn" onclick="runSynthesis([\''+selEqSlot+'\'])">✨ 이 부위 도감보존 합성</button>'
