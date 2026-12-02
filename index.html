@@ -45,7 +45,7 @@
   /* 전장 캔버스 */
   .arena{position:relative;height:244px;flex-shrink:0;background:#1a2b1d;border-bottom:1px solid #1e2c4a;overflow:hidden;cursor:pointer}
   #battleCv{display:block;width:100%;height:100%}
-  .tap-hint{position:absolute;top:6px;left:8px;font-size:9.5px;font-weight:800;color:#fef3c7;background:rgba(10,15,25,.74);border:1px solid rgba(250,204,21,.38);padding:2px 7px;border-radius:99px;pointer-events:none}
+  .tap-hint{position:absolute;bottom:44px;left:8px;font-size:8.5px;font-weight:800;color:#fef3c7;background:rgba(10,15,25,.66);border:1px solid rgba(250,204,21,.30);padding:1.5px 6px;border-radius:99px;pointer-events:none;opacity:.85}
   .combo-hud{position:absolute;top:6px;right:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}
   .cpill{font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:99px;background:rgba(15,23,42,.84);border:1px solid #f59e0b;color:#fde047}
   .cpill.brk{border-color:#38bdf8;color:#7dd3fc}
@@ -907,6 +907,21 @@ function sanitizeLoadedState(d){
   const base = defState();
   const next = Object.assign(base, d || {});
   next.upg = Object.assign(base.upg, (d && d.upg) || {});
+  const ms = Math.max(1, Number(next.maxStg) || Number(next.stg) || 1);
+  if(d && d.started){
+    if(d.gld === null || typeof next.gld !== 'number' || !isFinite(next.gld) || next.gld >= 1e295){
+      next.gld = safeFin(stageGold(ms) * 1500, 1e280);
+    }
+    if(d.gem === null || typeof next.gem !== 'number' || !isFinite(next.gem) || next.gem >= 1e200){
+      next.gem = Math.max(50000000000, (Number(next.rebirth)||1000) * 1000000);
+    }
+    if(d.qi === null || typeof next.qi !== 'number' || !isFinite(next.qi) || next.qi >= 1e295){
+      next.qi = safeFin(stageQi(ms) * 1500, 1e280);
+    }
+    if(d.soulAtk === null || typeof next.soulAtk !== 'number' || !isFinite(next.soulAtk)){
+      next.soulAtk = 0;
+    }
+  }
   if(typeof next.upg.def !== 'number' || !isFinite(next.upg.def) || next.upg.def < 1) next.upg.def = 1;
   next.dngCd = Object.assign(base.dngCd, (d && d.dngCd) || {});
   if(!Array.isArray(next.bst) || next.bst.length < 5) next.bst = [0,0,0,0,0];
@@ -1067,20 +1082,50 @@ function calcRlmPow(r){
   if(r < 100) return Math.pow(1.102, r);
   return Math.pow(1.102, 99) * Math.pow(1.115, r - 99);
 }
-/* 관문별 재화 성장 곡선 (과도한 뻥튀기 완화 + 300경지 후반부 지수 성장 지원) */
-function stageGold(stg){ return Math.floor(34 * Math.pow(1.245, Math.max(0, stg - 1)) * (1 + stg * 0.13)); }
-function stageQi(stg){ return Math.floor(11 * Math.pow(1.22, Math.max(0, stg - 1)) * (1 + stg * 0.12)); }
+/* 초고관문(3,000~100,000관문+) Infinity(10^308) 오버플로우 및 NaN 원천 차단 엔진 */
+const SAFE_MAX_VAL = 1e296;
+function safeFin(v, fallback){
+  if(typeof v !== 'number' || isNaN(v)) return fallback !== undefined ? fallback : 0;
+  if(!isFinite(v)) return v > 0 ? SAFE_MAX_VAL : 0;
+  return v > SAFE_MAX_VAL ? SAFE_MAX_VAL : v;
+}
+function safeAdd(cur, add){
+  return safeFin((Number(cur)||0) + (Number(add)||0), SAFE_MAX_VAL);
+}
+function effStageExp(stg){
+  const s = Math.max(0, (Number(stg)||1) - 1);
+  if(s <= 700) return s;
+  return Math.min(2650, 700 + Math.pow(s - 700, 0.62) * 5.8);
+}
+function safeExpCost(base, mul, lv, knee){
+  const k = knee || 450;
+  const l = Math.max(0, Number(lv)||0);
+  const eff = l <= k ? l : (k + Math.pow(l - k, 0.68) * 5.2);
+  const raw = base * Math.pow(mul, eff);
+  return (!isFinite(raw) || raw > 1e290) ? 1e290 : Math.max(1, Math.floor(raw));
+}
+function stageGold(stg){
+  const e = effStageExp(stg);
+  return safeFin(Math.floor(34 * Math.pow(1.245, e) * (1 + stg * 0.13)), SAFE_MAX_VAL);
+}
+function stageQi(stg){
+  const e = effStageExp(stg);
+  return safeFin(Math.floor(11 * Math.pow(1.22, e) * (1 + stg * 0.12)), SAFE_MAX_VAL);
+}
 function stageGemUnit(stg, isBoss){
-  const base = 4.2 + stg * 0.30 + Math.pow(Math.max(0, stg - 15), 1.30) * 0.18;
-  return isBoss ? (base * 4.5) : base;
+  const s = Math.max(1, Number(stg)||1);
+  const base = 4.2 + s * 0.30 + Math.pow(Math.max(0, Math.min(8000, s) - 15), 1.25) * 0.16;
+  return safeFin(isBoss ? (base * 4.5) : base, 1e18);
 }
 function stageEnemyHp(stg, isBoss){
-  const base = Math.floor(95 * Math.pow(1.255, Math.max(0, stg - 1)) * (1 + stg * 0.15));
-  return isBoss ? Math.floor(base * 7.5) : base;
+  const e = effStageExp(stg);
+  const raw = 95 * Math.pow(1.255, e) * (1 + stg * 0.15) * (isBoss ? 7.5 : 1);
+  return safeFin(Math.max(10, Math.floor(raw)), SAFE_MAX_VAL);
 }
 function stageEnemyAtk(stg, isBoss){
-  const base = Math.floor(10 * Math.pow(1.205, Math.max(0, stg - 1)));
-  return isBoss ? Math.floor(base * 2.05) : base;
+  const e = effStageExp(stg);
+  const raw = 10 * Math.pow(1.205, e) * (isBoss ? 2.05 : 1);
+  return safeFin(Math.max(2, Math.floor(raw)), 1e285);
 }
 
 function calcRbGain(){
@@ -1151,8 +1196,11 @@ function calcCostumeBonuses(){
 }
 
 function getEqStarMul(slotId){
-  const st = (G.eqStar && G.eqStar[slotId]) || 0;
-  return st > 0 ? Math.pow(1.38, st) : 1;
+  const st = Math.max(0, (G.eqStar && G.eqStar[slotId]) || 0);
+  if(st <= 0) return 1;
+  if(slotId === 'amu') return 1 + st * 0.35 + Math.pow(st, 0.75) * 0.5;
+  if(st <= 80) return Math.pow(1.16, st);
+  return safeFin(Math.pow(1.16, 80) * Math.pow(1 + (st - 80) * 0.35, 2.4), 1e120);
 }
 function tierMythicStep(tierIdx){
   if(tierIdx < 0) return 0;
@@ -1201,8 +1249,9 @@ function calcSlotDetail(slotId, tierIdx, enhLv){
     const bs = ((tierIdx>=0 ? tStep*0.14*enh : enhLv*0.025) + codexBonus) * starMul;
     return {bs, cCnt, codexBonus, starMul};
   }
+  const amuGemStar = 1 + Math.sqrt((G.eqStar && G.eqStar.amu) || 0) * 0.15;
   const ec = ((tierIdx>=0 ? tStep*0.12*enh : enhLv*0.025) + codexBonus) * starMul;
-  const gm = ((tierIdx>=0 ? tStep*0.05*enh : enhLv*0.01) + cCnt*0.015*synMul) * starMul;
+  const gm = ((tierIdx>=0 ? tStep*0.05*enh : enhLv*0.01) + cCnt*0.015*synMul) * amuGemStar;
   return {ec, gm, cCnt, codexBonus, starMul};
 }
 
@@ -1290,9 +1339,9 @@ function calcStats(){
   const def4Mul = (hasHidden('h1200') ? 1.5 : 1) * (hasHidden('h7500') ? 1.8 : 1) * hr.defHpMul;
   const wealthMul = (hasHidden('h3600') ? 1.6 : 1) * (hasHidden('h8500') ? 1.8 : 1) * hr.wealthMul;
 
-  const atk = Math.max(1, Math.floor(baseAtk * eqv.wpn * rlmMul * twMul * rbMul * bstAtk * (1 + (sb.atk||0) + cs.atk) * genMul * hr.atkMul));
-  const hp  = Math.max(60, Math.floor(baseHp * eqv.arm * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.hp||0) + cs.hp) * hp9Mul * genMul));
-  const def = Math.max(5, Math.floor(baseDef * eqv.arm * (1 + eqv.hlmDef) * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.def||0) + cs.def) * def4Mul * genMul));
+  const atk = safeFin(Math.max(1, Math.floor(baseAtk * eqv.wpn * rlmMul * twMul * rbMul * bstAtk * (1 + (sb.atk||0) + cs.atk) * genMul * hr.atkMul)), 1e285);
+  const hp  = safeFin(Math.max(60, Math.floor(baseHp * eqv.arm * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.hp||0) + cs.hp) * hp9Mul * genMul)), 1e285);
+  const def = safeFin(Math.max(5, Math.floor(baseDef * eqv.arm * (1 + Math.min(1e18, eqv.hlmDef)) * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.def||0) + cs.def) * def4Mul * genMul)), 1e285);
 
   const crR = Math.min(100, 5 + (G.upg.crR||0) * 0.5);
   const crD = 1.5 + (G.upg.crD||0)*0.06 + eqv.hlmCr + bstCrD + G.rebirth*0.025 + (sb.crD||0) + cs.crD + (hasHidden('h13000') ? 3.5 : 0) + hr.crD;
@@ -1327,20 +1376,34 @@ function calcStats(){
   const gemMul = 2.0 * (1 + eqv.amuGem + bstGem + G.rebirth*0.008 + cs.gem) * wealthMul;
 
   const refEnemyAtk = stageEnemyAtk(G.stg, false);
-  const rawMit = def / (def + refEnemyAtk * 1.45 + 30);
+  let rawMit = 0.86;
+  if(def <= 0 || isNaN(def)){
+    rawMit = 0;
+  }else if(isFinite(def) && refEnemyAtk > 0 && isFinite(refEnemyAtk)){
+    const atkRatio = (refEnemyAtk * 1.45 + 30) / def;
+    rawMit = (!isFinite(atkRatio)) ? 0 : (1 / (1 + atkRatio));
+  }
   const extraMit = (hasHidden('h1200') ? 0.75 : 1) * (hasHidden('h7500') ? 0.80 : 1) * cs.mitMul * hr.extraMit;
   const mitCap = Math.max(94, hr.mitCap || 0);
-  const dmgRedPct = Math.min(mitCap, Math.round((1 - (1 - Math.min(0.86, rawMit)) * extraMit) * 100));
+  const rawPct = Math.round((1 - (1 - Math.min(0.86, rawMit)) * extraMit) * 100);
+  const dmgRedPct = isNaN(rawPct) ? mitCap : Math.max(0, Math.min(mitCap, rawPct));
 
-  const soulEffAtk = Math.floor((G.soulAtk||0) * (hasHidden('h3900') ? 1.5 : 1) * (hasHidden('h9500') ? 2.2 : 1) * hr.soulMul);
+  const soulEffAtk = safeFin(Math.floor((G.soulAtk||0) * (hasHidden('h3900') ? 1.5 : 1) * (hasHidden('h9500') ? 2.2 : 1) * hr.soulMul), 1e285);
   const slow = Math.min(0.65, (sb.slow||0) + cs.slow + hr.slow);
-  const cp = Math.floor(atk * basicMul * 0.45 * (1 + (crR/100)*(crD-1)) * spd * (1 + prc*0.35) * bossDmg + hp * 0.25 + def * 1.4 + soulEffAtk * 1.5);
-  return {atk, hp, def, dmgRedPct, basicMul, crR, crD, spd, prc, bossDmg, skDmg, cdr, dblChance, ilseomMul, vamp, ecoMul, qiMul, gemMul, soulEffAtk, cp, slow, cs, hr, eqv};
+  const crFactor = 1 + (crR / 100) * Math.min(1e12, Math.max(0, crD - 1));
+  const prFactor = 1 + Math.min(1e12, prc * 0.35);
+  const bsFactor = Math.min(1e15, bossDmg);
+  const bmFactor = Math.min(1e15, basicMul);
+  const rawCp = atk * bmFactor * 0.45 * crFactor * spd * prFactor * bsFactor + hp * 0.25 + def * 1.4 + soulEffAtk * 1.5;
+  const cp = safeFin(Math.floor(rawCp), SAFE_MAX_VAL);
+  const sEco = safeFin(ecoMul, 1e60), sQi = safeFin(qiMul, 1e60), sGem = safeFin(gemMul, 1e35);
+  return {atk, hp, def, dmgRedPct, basicMul:safeFin(basicMul,1e40), crR, crD:safeFin(crD,1e40), spd, prc:safeFin(prc,1e40), bossDmg:safeFin(bossDmg,1e40), skDmg:safeFin(skDmg,1e40), cdr, dblChance, ilseomMul:safeFin(ilseomMul,1e30), vamp, ecoMul:sEco, qiMul:sQi, gemMul:sGem, soulEffAtk, cp, slow, cs, hr, eqv};
 }
 
 function calcTakenDamage(enemyAtk, S, isBoss){
   const hr = S.hr || {};
-  const rawMit = S.def / (S.def + enemyAtk * 1.45 + 30);
+  const mitRatio = (S.def > 0) ? ((rawEnemyAtk * 1.45 + 30) / S.def) : Infinity;
+  const mit = isFinite(mitRatio) ? (1 / (1 + mitRatio)) : 0;
   const extraMit = (hasHidden('h1200') ? 0.75 : 1) * (hasHidden('h7500') ? 0.80 : 1) * (S.cs ? S.cs.mitMul : 1) * (hr.extraMit || 1);
   const mult = (1 - Math.min(0.86, rawMit)) * extraMit;
   let dmg = Math.max(1, Math.floor(enemyAtk * mult - S.def * 0.08));
@@ -1448,14 +1511,16 @@ function addFx(x, y, col, r, kind){
 }
 
 function dealDamageToEnemy(rawDmg, label, col){
-  if(B.eHp <= 0) return;
+  if(!isFinite(B.eMax) || B.eMax <= 0) B.eMax = stageEnemyHp(G.stg, B.isBoss);
+  if(!isFinite(B.eHp) || isNaN(B.eHp)) B.eHp = B.eMax;
+  if(B.eHp <= 0){ onEnemyKilled(); return; }
   const S = calcStats();
   const isCrit = Math.random()*100 < S.crR;
   const brkMul = 1 + B.brkStacks * 0.08;
   const frzMul = B.frzLeft > 0 ? ((S.hr && S.hr.frzDmg) ? S.hr.frzDmg : 1.45) : 1;
   const bMul   = B.isBoss ? S.bossDmg : 1;
   const pMul   = 1 + S.prc * 0.38;
-  const dmg = Math.max(1, Math.floor(rawDmg * (isCrit ? S.crD : 1) * brkMul * frzMul * bMul * pMul));
+  const dmg = safeFin(Math.max(1, Math.floor(safeFin(rawDmg, 1e280) * (isCrit ? S.crD : 1) * brkMul * frzMul * bMul * pMul)), SAFE_MAX_VAL);
   B.eHp = Math.max(0, B.eHp - dmg);
   B.enAnim = 0.22;
 
@@ -1491,9 +1556,9 @@ function onEnemyKilled(){
   const gemChance = B.isBoss ? 1.0 : Math.min(0.44, 0.34 * farmMul);
   if(Math.random() < gemChance){
     const mGain = Math.max(2, Math.floor(stageGemUnit(G.stg, B.isBoss) * farmMul * S.gemMul));
-    G.gem += mGain;
+    G.gem = safeAdd(G.gem, mGain);
   }
-  G.gld += gGain; G.qi += qGain;
+  G.gld = safeAdd(G.gld, gGain); G.qi = safeAdd(G.qi, qGain);
 
   const dropChance = B.isBoss ? 1.0 : Math.min(0.195, 0.15 * farmMul);
   if(Math.random() < dropChance){
@@ -2177,7 +2242,7 @@ function openSynthResultModal(anyNew, records, logs){
   logs.forEach(l=>{
     if(l.isStar){
       html += '<div style="font-size:11px;background:#2e1b06;border:1px solid #facc15;border-radius:7px;padding:6px 8px;display:flex;justify-content:space-between;color:#fef08a;font-weight:900">'
-        + '<span>🌟 '+slotIcon(l.sl)+' '+l.sl.nm+' 100등급 초월 각성</span><span>★+'+fmt(l.cnt)+' (현재 ★'+fmt(l.newStar)+' · 위력 x'+fmt(Math.pow(1.38,l.newStar))+')</span></div>';
+        + '<span>🌟 '+slotIcon(l.sl)+' '+l.sl.nm+' 100등급 초월 각성</span><span>★+'+fmt(l.cnt)+' (현재 ★'+fmt(l.newStar)+' · 위력 x'+fmt(getEqStarMul(l.sl.id))+')</span></div>';
       return;
     }
     html += '<div style="font-size:11px;background:#0a1020;border:1px solid #223254;border-radius:7px;padding:5px 8px;display:flex;justify-content:space-between">'
@@ -2240,16 +2305,16 @@ function executeBulkPullsOnSlot(slotId, totalCnt){
 
 /* 보유 다이아(영석) 전량으로 최대 할인 묶음부터 1회(💎20) 단위까지 영혼까지 끌어모아 계산 */
 function calcAllInPullPlan(gems){
-  let g = Math.max(0, Math.floor(Number(gems) || 0));
-  let pulls = 0, cost = 0;
+  const safeGems = Math.min(300000000000, safeFin(gems, 0)); // 1회 올인당 최대 3,000억 영석(=2,000만회 소환) 안전 상한
+  if(safeGems < 20) return {pulls:0, cost:0};
+  let rem = Math.floor(safeGems), pulls = 0, cost = 0;
   const packs = [[10000,150000],[1000,16000],[100,1800],[10,200],[1,20]];
   for(let i=0; i<packs.length; i++){
-    const pCnt = packs[i][0], pCost = packs[i][1];
-    if(g >= pCost){
-      const n = Math.floor(g / pCost);
-      pulls += n * pCnt;
-      cost  += n * pCost;
-      g     -= n * pCost;
+    const cnt = Math.floor(rem / packs[i][1]);
+    if(cnt > 0){
+      pulls += cnt * packs[i][0];
+      cost  += cnt * packs[i][1];
+      rem   -= cnt * packs[i][1];
     }
   }
   return {pulls, cost};
@@ -2291,7 +2356,7 @@ function pullEquipAllIn(mode){
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
-function slotEnhCost(lv){ return Math.floor(250 * Math.pow(1.28, lv)); }
+function slotEnhCost(lv){ return safeExpCost(250, 1.28, lv, 650); }
 
 function countAffordableSlotEnh(sid){
   let lv = G.slotEnh[sid] || 0, g = G.gld, cnt = 0;
@@ -2357,7 +2422,7 @@ const TRAIN_DEFS = [
   {k:'spd', nm:'⚡ 초식 공격속도',max:150,   base:120, mul:1.185, desc:(v,S)=>'현재 공속 '+S.spd.toFixed(2)+'회/초'},
   {k:'prc', nm:'🗡️ 호신강기 관통',max:99999, base:95,  mul:1.170, desc:(v,S)=>'방어 관통 +'+fmtDec(v*1.6,1)+'% (총 '+fmt(Math.round(S.prc*100))+'%)'}
 ];
-function upgCost(def, lv){ return Math.floor(def.base * Math.pow(def.mul, lv)); }
+function upgCost(def, lv){ return safeExpCost(def.base, def.mul, lv, 600); }
 
 function buyTrain(key){
   const def = TRAIN_DEFS.find(d=>d.k===key);
@@ -2483,7 +2548,7 @@ function exchangeGemToGold(gems){
   const S = calcStats();
   const ratePer100 = Math.max(2500, Math.floor(stageGold(G.maxStg) * 65 * S.ecoMul));
   const gain = Math.floor(ratePer100 * (gems / 100));
-  G.gem -= gems; G.gld += gain;
+  G.gem = Math.max(0, safeFin(G.gem,0) - gems); G.gld = safeAdd(G.gld, gain);
   toast('💱 영석 '+fmt(gems)+'개 ▶ 은자 '+fmt(gain)+' 환전 완료!');
   saveGame(); updateHeaderUI(); renderPanel();
 }
@@ -2520,7 +2585,7 @@ function updateDungeonCdUI(){
 
 function challengeMindTower(){
   const S = calcStats();
-  const reqCp = Math.floor(180 * Math.pow(1.42, G.tower - 1));
+  const reqCp = safeExpCost(180, 1.42, G.tower - 1, 800);
   if(S.cp < reqCp){
     toast('⚔ 전투력이 부족합니다! (권장 전투력: '+fmt(reqCp)+')');
     return;
@@ -2547,7 +2612,7 @@ function runAlchemy(){
 
 function upgBeast(idx){
   const b = BEASTS[idx], lv = G.bst[idx] || 0;
-  const cost = Math.floor(b.base * Math.pow(b.mul, lv));
+  const cost = safeExpCost(b.base, b.mul, lv, 420);
   if(G.gem < cost){ toast('💎 영석이 부족합니다!'); return; }
   G.gem -= cost; G.bst[idx] = lv + 1;
   B.hMax = calcStats().hp;
@@ -2559,7 +2624,7 @@ function upgAllBeastsEven(){
   while(guard++ < 600){
     let bestI = -1, minC = Infinity;
     BEASTS.forEach((b, i) => {
-      const c = Math.floor(b.base * Math.pow(b.mul, G.bst[i]||0));
+      const c = safeExpCost(b.base, b.mul, G.bst[i]||0, 420);
       if(c < minC){ minC = c; bestI = i; }
     });
     if(bestI < 0 || G.gem < minC) break;
@@ -2589,7 +2654,7 @@ function getFantasyAllyNowNextText(idx){
 function upgFantasyAlly(idx){
   if(!Array.isArray(G.fAlly)) G.fAlly = [0,0,0,0,0];
   const a = FANTASY_ALLIES[idx], lv = G.fAlly[idx] || 0;
-  const cost = Math.floor(a.base * Math.pow(a.mul, lv));
+  const cost = safeExpCost(a.base, a.mul, lv, 420);
   if(G.gem < cost){ toast('💎 영석이 부족합니다!'); return; }
   G.gem -= cost; G.fAlly[idx] = lv + 1;
   B.hMax = calcStats().hp;
@@ -2602,7 +2667,7 @@ function upgAllFantasyAlliesEven(){
   while(guard++ < 600){
     let bestI = -1, minC = Infinity;
     FANTASY_ALLIES.forEach((a, i) => {
-      const c = Math.floor(a.base * Math.pow(a.mul, G.fAlly[i]||0));
+      const c = safeExpCost(a.base, a.mul, G.fAlly[i]||0, 420);
       if(c < minC){ minC = c; bestI = i; }
     });
     if(bestI < 0 || G.gem < minC) break;
@@ -2929,12 +2994,12 @@ function renderPanel(){
         + '<button class="wide-btn" onclick="runSynthesis([\''+selEqSlot+'\'])">✨ 이 부위 도감보존 합성</button>'
         + '<button class="wide-btn" style="background:linear-gradient(135deg,#9333ea,#ec4899);color:#fff;border-color:#f9a8d4" onclick="runSynthesis([\'wpn\',\'arm\',\'hlm\',\'sho\',\'rng\',\'amu\'])">🔥 6부위 전체 일괄합성</button>'
         + '</div>'
-        + '<div style="font-size:9.5px;color:#94a3b8;margin-top:5px">※ 최초 1개는 [도감] 보존 · 여분 5개마다 상위 합성(최대 <b>100등급</b>)되며, <b>100등급 여분 5개마다 🌟초월 성급(★+1, 위력 x1.38배 무한 중첩)</b>으로 자동 돌파됩니다!</div>';
+        + '<div style="font-size:9.5px;color:#94a3b8;margin-top:5px">※ 최초 1개는 [도감] 보존 · 여분 5개마다 상위 합성(최대 <b>100등급</b>)되며, <b>100등급 여분 5개마다 🌟초월 성급(★+1, 초월 배율 무한 중첩)</b>으로 자동 돌파됩니다!</div>';
 
       const curStar = (G.eqStar && G.eqStar[selEqSlot]) || 0;
       if(curStar > 0){
         h += '<div style="background:linear-gradient(90deg,#422006,#713f12);border:1px solid #facc15;border-radius:7px;padding:5px 8px;margin-top:5px;font-size:10.5px;font-weight:900;color:#fef08a">'
-          + '🌟 이 부위 최종신기 초월 성급: ★'+fmt(curStar)+' 각성 중! (최종 위력 x'+(Math.pow(1.38,curStar)<100?Math.pow(1.38,curStar).toFixed(2):fmt(Math.pow(1.38,curStar)))+'배 추가 증폭)</div>';
+          + '🌟 이 부위 최종신기 초월 성급: ★'+fmt(curStar)+' 각성 중! (최종 위력 x'+(getEqStarMul(selEqSlot)<100?getEqStarMul(selEqSlot).toFixed(2):fmt(getEqStarMul(selEqSlot)))+'배 추가 증폭)</div>';
       }
 
       h += '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:6px">'
@@ -3108,7 +3173,7 @@ function renderPanel(){
       const now = Date.now();
       const gCd = Math.max(0, Math.ceil(((G.dngCd.gld||0) - now)/1000));
       const mCd = Math.max(0, Math.ceil(((G.dngCd.gem||0) - now)/1000));
-      const twReq = Math.floor(180 * Math.pow(1.42, G.tower - 1));
+      const twReq = safeExpCost(180, 1.42, G.tower - 1, 800);
       const alchCost = Math.floor(stageGold(G.maxStg) * 18 * Math.pow(1.08, Math.min(80, G.alchCnt||0)));
 
       h += '<div class="card"><div class="urow"><div class="uinfo"><div class="uname">🗼 심마탑 도전 <span class="ulv">현재 '+G.tower+'층</span></div>'
@@ -3128,7 +3193,7 @@ function renderPanel(){
       h += '<div class="sec-hd"><span class="sec-ti">🐉 무림 오대 신수 계약</span><button class="mbtn on" onclick="upgAllBeastsEven()">⚡ 신수 다이아 균등육성</button></div>';
       BEASTS.forEach((b, idx)=>{
         const lv = G.bst[idx] || 0;
-        const cost = Math.floor(b.base * Math.pow(b.mul, lv));
+        const cost = safeExpCost(b.base, b.mul, lv, 420);
         h += '<div class="card"><div class="urow"><div class="uinfo"><div class="uname">'+b.ic+' '+b.nm+' <span class="ulv">Lv.'+lv+'</span></div>'
           + '<div class="udesc">레벨당 '+b.unit+' +'+(idx===4?'10%/4%':b.pct+'%')+'</div>'
           + '<div class="ustat">📊 '+getBeastNowNextText(idx)+'</div></div>'
@@ -3138,7 +3203,7 @@ function renderPanel(){
       h += '<div class="sec-hd" style="margin-top:4px"><span class="sec-ti">✨ 판타지 5대 원소 정령왕 계약</span><button class="mbtn on" style="background:#38bdf8;border-color:#bae6fd" onclick="upgAllFantasyAlliesEven()">⚡ 5대 정령 균등계약</button></div>';
       FANTASY_ALLIES.forEach((a, idx)=>{
         const lv = (G.fAlly && G.fAlly[idx]) || 0;
-        const cost = Math.floor(a.base * Math.pow(a.mul, lv));
+        const cost = safeExpCost(a.base, a.mul, lv, 420);
         h += '<div class="card" style="border-color:#3b5284"><div class="urow"><div class="uinfo"><div class="uname">'+a.ic+' '+a.nm+' <span class="ulv">Lv.'+lv+'</span></div>'
           + '<div class="udesc">레벨당 '+a.unit+' +'+(idx===4?'12%/8%':a.pct+'%')+' (만상일체 시너지 적용)</div>'
           + '<div class="ustat">📊 '+getFantasyAllyNowNextText(idx)+'</div></div>'
@@ -3154,7 +3219,7 @@ function renderPanel(){
 }
 
 function skCost(idx, lv){
-  return Math.floor((180 * Math.pow(3.2, idx)) * Math.pow(1.34, lv));
+  return safeExpCost(180 * Math.pow(3.2, idx), 1.34, lv, 450);
 }
 function calcSkBulk(idx, maxCnt, budget){
   let lv = G.sk[idx] || 0, bought = 0, totalCost = 0, rem = budget;
