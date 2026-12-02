@@ -154,7 +154,8 @@
         <div class="stxt"><span id="uiStgTxt">제 1장 청산녹림 (1-1)</span><span id="uiWaveTxt">처치 0/5</span></div>
         <div class="sprog"><div class="sfill" id="uiWaveBar" style="width:0%"></div></div>
       </div>
-      <button class="sbtn" id="uiWorldBtn" style="border-color:#818cf8;color:#c4b5fd;padding:4px 6px" onclick="cycleWorldMode()" title="무림·판타지 차원 전장 전환">🌀융합</button>
+      <button class="sbtn" id="uiDiffBtn" style="border-color:#f97316;color:#fed7aa;padding:4px 5px" onclick="cycleDiffMode()" title="전장 난이도 전환 (적 체력/공격력 대폭 강화 + 보상 대폭 증폭!)">🔥일반</button>
+      <button class="sbtn" id="uiWorldBtn" style="border-color:#818cf8;color:#c4b5fd;padding:4px 5px" onclick="cycleWorldMode()" title="무림·판타지 차원 전장 전환">🌀융합</button>
       <button class="sbtn on" id="uiAutoStg" onclick="toggleAutoStg()">≫ 자동ON</button>
       <button class="sbtn boss" onclick="challengeBossNow()">💀 보스</button>
     </div>
@@ -337,7 +338,7 @@ function fmt(n){
   if(typeof n !== 'number' || isNaN(n)) return '0';
   if(n < 0) return '-' + fmt(-n);
   if(!isFinite(n)) n = 1e306;
-  const style = (typeof G === 'object' && G && G.numStyle) ? G.numStyle : 'kr_alpha';
+  let style = 'kr_alpha'; try{ if(G && G.numStyle) style = G.numStyle; }catch(e){}
 
   // 모드 3: 전 구간 키우기 알파벳 단위 (1,000단위: 1A, 1B ... 1Z, 1AA, 1AB...)
   if(style === 'alpha_all'){
@@ -403,7 +404,7 @@ function copyText(txt, okMsg){
 /* =========================================================================
    2. 12대 문파(전면 밸런스 패치) · 30경지 · 300~6000pt 20단계 히든 스킬 DB
    ========================================================================= */
-const EQ_TIERS = 100;
+const EQ_TIERS = 250;
 const WPN_META = {
   sword:  {ic:'⚔️', pf:['목검','철검','청강검','백련검','매화검','자하검','청풍신검','낙영신검','태허선검','구천신검','매화절검','선제명검','태초신검','천지개벽검','창세매화검','혼원매화검','홍몽신검','윤회선검','성운절검','차원파공검','영겁신검','천도심판검','초월신검','무극검제검','절대창세검','태허멸세검','성황신검','만고불멸검','우주개벽검','인과절단검','시공초월검','영원검제검','삼라만상검','절대무극검','종언창세검','무량매화검','태상검황검','원시개천검','영세불멸검','제천주재검','초차원절검','만계독존검','전지신명검','전능심판검','무상창세검']},
   taichi: {ic:'🗡️', pf:['송문검','청동검','진무검','삼청검','태극검','양의신검','칠성도검','현무신검','무극선검','태청신검','천존태극검','도제선검','혼원태극검','태초도검','창세태극검','혼원양의검','홍몽도검','윤회삼청검','성운태극검','차원무극검','영겁진무검','천도태상검','초월도존검','무극천존검','절대태극검','태허양의검','성황태극검','만고무극검','우주삼청검','인과도존검','시공태상검','영원진무검','삼라태극검','절대도제검','종언태극검','무량태극검','태상삼청검','원시혼원검','영세진무검','제천도황검','초차원도검','만계태극검','전지도존검','전능무극검','무상태극검']},
@@ -492,6 +493,16 @@ const HIGHER_REALMS_40 = [
 ];
 HIGHER_REALMS_40.forEach(nm => {
   ['초입','소성','중기','대성','극진'].forEach(st => REALMS.push(nm + ' ' + st));
+});
+/* 301경 ~ 1,000경: 70대 신역·종극 대경지 × 10성(1성~9성·극진) = +700단계 하드코어 초월 확장! (총 1,000경!) */
+const SUPREME_7_ERA = ['심연신역','아카식근원','시공초월','인과절멸','다중창조','무한영겁','천겁종극'];
+const SUPREME_10_RANK = ['진신','성왕','신제','천존','도조','용황','주재자','심판자','창세주','유일절대신'];
+SUPREME_7_ERA.forEach(era => {
+  SUPREME_10_RANK.forEach(rk => {
+    ['1성','2성','3성','4성','5성','6성','7성','8성','9성','극진'].forEach(st => {
+      REALMS.push(era + ' ' + rk + ' ' + st);
+    });
+  });
 });
 
 function oldTo100Realm(oldR){
@@ -611,9 +622,16 @@ const MYTHIC_55_PFX = [
   '운명절대','다중신역','영원창세','무한아스트랄','태초유일','전능신역','전지창조','만상종언','초차원왕','영겁유일',
   '태상무량','원시절대','삼라유일','창세신화','무극절대유일'
 ];
+const ABYSS_15_A = ['심연','종언','태고','원시','허공','차원의','아카식','성계','다중','인과','법칙','영겁','무량','창조','종극'];
+const ABYSS_10_B = ['절멸','파괴','침식','지배','주재','심판','초월','개벽','근원','유일신'];
 function expand45To100(arr, suffix){
-  while(arr.length < EQ_TIERS){
+  while(arr.length < 100){
     const pfx = MYTHIC_55_PFX[arr.length - 45] || ('초월신화' + (arr.length + 1));
+    arr.push(pfx + suffix);
+  }
+  while(arr.length < EQ_TIERS){
+    const idx = arr.length - 100; // 0..149
+    const pfx = (idx === 149) ? '천겁종극유일창조' : (ABYSS_15_A[Math.floor(idx / 10) % 15] + ABYSS_10_B[idx % 10]);
     arr.push(pfx + suffix);
   }
 }
@@ -671,7 +689,7 @@ const HIDDEN_SKILLS = [
   {pt:11000,id:'h11000',ic:'❤️', nm:'불멸혈제체',   desc:'최대 생명력 x2.2배, 상시 흡혈 +8% 추가 & 매초 체력 6% 추가 회복'},
   {pt:11500,id:'h11500',ic:'👥', nm:'천수천안분신', desc:'환영분신 쿨타임 없이 상시 유지 & 분신 화력 본체의 165%로 초월'},
   {pt:12000,id:'h12000',ic:'🕳️', nm:'차원참절',     desc:'9.5초마다 공간을 가르는 차원단절 참격 (공격력 25,000% + 1.2초 기절)'},
-  {pt:12500,id:'h12500',ic:'✨', nm:'홍몽만상경',   desc:'100등급 장비 도감 보너스 및 오대 신수 가호 수치 추가 x1.6배 증폭'},
+  {pt:12500,id:'h12500',ic:'✨', nm:'홍몽만상경',   desc:'250등급 장비 도감 보너스 및 오대 신수 가호 수치 추가 x1.6배 증폭'},
   {pt:13000,id:'h13000',ic:'💥', nm:'파멸신안',     desc:'치명타 피해 +350% 영구 추가 & 보스 몬스터 최종 피해 x2.0배 증폭'},
   {pt:13500,id:'h13500',ic:'☯️', nm:'윤회대도',     desc:'윤회전생 시 획득 환생공력(pt)·환생영석 x1.5배 & 수련치 획득 x2.0배'},
   {pt:14000,id:'h14000',ic:'🌩️', nm:'홍몽개벽뢰',   desc:'6.5초마다 태초 홍몽의 신벌 낙뢰 강림 (공격력 38,000% 절대 피해)'},
@@ -699,7 +717,7 @@ const HIDDEN_SKILLS = [
   {pt:24500,id:'h24500',ic:'🗡️', nm:'무영오연참',     desc:'공격속도 상한 돌파(10.2회/초, 공속 +30%) & 평타 5연격(20% 확률) 개방!', fx:{spdCap:10.2,spd:.30,pentaHit:.20}},
   {pt:25000,id:'h25000',ic:'🌌', nm:'태허주재신',     desc:'[25,000pt 돌파] 최종 공·방·체 x3.0배 & 은자·영석·수련치 x1.6배 증폭!', fx:{allMul:3.0,wealthMul:1.6}},
   {pt:25500,id:'h25500',ic:'☄️', nm:'만계성운붕괴',   desc:'9초마다 만계 성운 운석군 4연발 추락 (총 공격력 120,000% 파멸 피해)', fx:{}},
-  {pt:26000,id:'h26000',ic:'✨', nm:'성운만상록',     desc:'100등급 장비 도감·오대 신수·코스튬 보유효과 추가 x1.75배 증폭!', fx:{synMul:1.75,cosMul:1.75}},
+  {pt:26000,id:'h26000',ic:'✨', nm:'성운만상록',     desc:'250등급 장비 도감·오대 신수·코스튬 보유효과 추가 x1.75배 증폭!', fx:{synMul:1.75,cosMul:1.75}},
   {pt:26500,id:'h26500',ic:'📜', nm:'초월사대비기',   desc:'4대 문파 무공 피해량 x2.3배 증폭 & 방어관통 +80% 영구 추가', fx:{skMul:2.3,prc:.80}},
   {pt:27000,id:'h27000',ic:'⚔️', nm:'무량어검폭우',   desc:'7초마다 천상 신검 8자루 일제 사출 폭격 (총 공격력 200,000% 피해)', fx:{}},
   {pt:27500,id:'h27500',ic:'🛡️', nm:'원시현무갑',     desc:'호신 방어력·최대체력 x2.4배 증폭 & 적 공격속도 둔화 +12% 추가', fx:{defHpMul:2.4,slow:.12}},
@@ -721,7 +739,7 @@ const HIDDEN_SKILLS = [
   {pt:35500,id:'h35500',ic:'👥', nm:'무극분신왕',     desc:'환영분신의 화력이 본체의 250% ▶ 400%로 초월 진화!', fx:{clonePow:4.0}},
   {pt:36000,id:'h36000',ic:'🌩️', nm:'제천심판신뢰',   desc:'6초마다 제천 심판 신벌 낙뢰 강림 (공격력 1,100,000% 절대 피해)', fx:{}},
   {pt:36500,id:'h36500',ic:'🗡️', nm:'절대평타극의',   desc:'평타 초식 배율 x2.8배 증폭 & 공격속도 상한 12.0회/초 돌파(공속 +35%)!', fx:{bMul:2.8,spdCap:12.0,spd:.35}},
-  {pt:37000,id:'h37000',ic:'✨', nm:'전지만상일체',   desc:'100등급 장비 도감·오대 신수·코스튬 보유효과 추가 x2.0배 증폭!', fx:{synMul:2.0,cosMul:2.0}},
+  {pt:37000,id:'h37000',ic:'✨', nm:'전지만상일체',   desc:'250등급 장비 도감·오대 신수·코스튬 보유효과 추가 x2.0배 증폭!', fx:{synMul:2.0,cosMul:2.0}},
   {pt:37500,id:'h37500',ic:'❤️', nm:'원시불멸성혈',   desc:'방어력·최대체력 x3.0배, 상시 흡혈 +12% 추가 & 매초 체력 8% 재생', fx:{defHpMul:3.0,vamp:.12,regen:.08}},
   {pt:38000,id:'h38000',ic:'🌌', nm:'우주인과절단',   desc:'7.5초마다 우주 인과율 단절 참격 (공격력 2,000,000% 피해 + 1.8초 기절)', fx:{}},
   {pt:38500,id:'h38500',ic:'💥', nm:'종언파멸신안',   desc:'치명타 피해 +800% 영구 추가 & 보스 대상 최종 피해 x2.8배 증폭', fx:{crD:8.0,bossMul:2.8}},
@@ -734,7 +752,7 @@ const HIDDEN_SKILLS = [
   {pt:43000,id:'h43000',ic:'⚡', nm:'초광속차원일섬',  desc:'[일섬] 피해량 x2.6배 증폭 & 치명타 피해 +500% 영구 추가', fx:{ilsMul:2.6,crD:5.0}},
   {pt:44000,id:'h44000',ic:'💰', nm:'성계황금연성진',  desc:'은자·영석·수련치 획득량 x2.0배 & 환생공력 획득 x1.5배 증폭!', fx:{wealthMul:2.0,rbMul:1.5}},
   {pt:45000,id:'h45000',ic:'🌌', nm:'사만오천성계신',  desc:'[45,000pt 돌파] 최종 공·방·체 x3.2배 & 보스 피해 x1.8배!', fx:{allMul:3.2,bossMul:1.8}},
-  {pt:46000,id:'h46000',ic:'✨', nm:'만상도감초월록',  desc:'100등급 장비 도감·오대 신수·5대 정령·코스튬 보유효과 x1.85배 증폭!', fx:{synMul:1.85,cosMul:1.85}},
+  {pt:46000,id:'h46000',ic:'✨', nm:'만상도감초월록',  desc:'250등급 장비 도감·오대 신수·5대 정령·코스튬 보유효과 x1.85배 증폭!', fx:{synMul:1.85,cosMul:1.85}},
   {pt:47000,id:'h47000',ic:'🛡️', nm:'절대불괴용신갑',  desc:'방어력·최대체력 x2.8배 증폭 & 최종 피해 15% 추가 경감', fx:{defHpMul:2.8,extraMit:.85}},
   {pt:48000,id:'h48000',ic:'👻', nm:'다중차원영혼진',  desc:'전생영혼 화력 x2.6배 증폭 & 영혼 공격속도 추가 가속', fx:{soulMul:2.6}},
   {pt:49000,id:'h49000',ic:'🔥', nm:'태고드래곤하트',  desc:'보스 추가 피해 x2.4배 증폭 & 모든 공격 흡혈 +6% 추가', fx:{bossMul:2.4,vamp:.06}},
@@ -788,8 +806,42 @@ const HIDDEN_SKILLS = [
   {pt:97000,id:'h97000',ic:'⚔️', nm:'전능심판자의검',  desc:'최종 공격력 x3.5배 · 평타·무공·일섬 x2.4배 동시 증폭!', fx:{atkMul:3.5,bMul:2.4,skMul:2.4,ilsMul:2.4}},
   {pt:98000,id:'h98000',ic:'♻️', nm:'영원윤회완성체',  desc:'환생공력 획득량 x2.5배 · 전생영혼 화력 x4.0배 증폭!', fx:{rbMul:2.5,soulMul:4.0}},
   {pt:99000,id:'h99000',ic:'🌌', nm:'구만구천종언개벽',desc:'최종 공·방·체 x7.5배 · 은자·영석·수련치 x3.5배 증폭!', fx:{allMul:7.5,wealthMul:3.5}},
-  {pt:100000,id:'h100000',ic:'👑',nm:'십만겁절대유일창조신',desc:'[100,000pt 최종정점] 최종 공·방·체 x15.0배 · 평타·무공·일섬·보스·전재화 x4.0배 영원불멸 신화 완성!', fx:{allMul:15.0,bMul:4.0,skMul:4.0,ilsMul:4.0,bossMul:4.0,wealthMul:4.0,qiMul:3.0}}
+  {pt:100000,id:'h100000',ic:'👑',nm:'십만겁절대유일창조신',desc:'[100,000pt 돌파] 최종 공·방·체 x15.0배 · 평타·무공·일섬·보스·전재화 x4.0배!', fx:{allMul:15.0,bMul:4.0,skMul:4.0,ilsMul:4.0,bossMul:4.0,wealthMul:4.0,qiMul:3.0}}
 ];
+/* 102,500pt ~ 1,000,000pt (백만 포인트!): 180단계 종극 신역 환생 비기 대확장 (총 328단계!) */
+(function expandRebirthTo1Million(){
+  const pts = [];
+  for(let p=102500; p<=300000; p+=2500) pts.push(p);
+  for(let p=305000; p<=600000; p+=5000) pts.push(p);
+  for(let p=610000; p<=1000000; p+=10000) pts.push(p);
+  const eras = ['심연신역','아카식원류','시공초월','인과절멸','다중성계','무한창조','영겁주재','종극태일','초월유일','백만겁종극'];
+  const kinds = [
+    {ic:'🗡️', suf:'절멸검강', mk:(k)=>({desc:'평타 초식 배율 x1.28배 & 방어관통 +80% 영구 증폭', fx:{bMul:1.28,prc:0.8}})},
+    {ic:'🔮', suf:'대마도결', mk:(k)=>({desc:'전 무공·마법 피해 x1.30배 & 수련치 획득 x1.22배 증폭', fx:{skMul:1.30,qiMul:1.22}})},
+    {ic:'⚡', suf:'차원일섬', mk:(k)=>({desc:'[일섬] 피해량 x1.32배 & 치명타 피해 +350% 추가', fx:{ilsMul:1.32,crD:3.5}})},
+    {ic:'🛡️', suf:'불멸신갑', mk:(k)=>({desc:'방어력·최대체력 x1.35배 & 보스 피해 x1.25배 증폭', fx:{defHpMul:1.35,bossMul:1.25}})},
+    {ic:'👑', suf:'주재신격', mk:(k)=>({desc:'최종 공·방·체 x1.42배 & 은자·영석·수련치 x1.20배 증폭!', fx:{allMul:1.42,wealthMul:1.20}})}
+  ];
+  pts.forEach((pt, idx) => {
+    if(pt === 1000000){
+      HIDDEN_SKILLS.push({
+        pt:1000000, id:'h1000000', ic:'👑', nm:'백만겁종극유일창조신',
+        desc:'[1,000,000pt 최종정점] 최종 공·방·체 x25.0배 · 평타·무공·일섬·보스 x8.0배 종극 신화 완성!',
+        fx:{allMul:25.0, bMul:8.0, skMul:8.0, ilsMul:8.0, bossMul:8.0, wealthMul:3.0, qiMul:3.0}
+      });
+      return;
+    }
+    const era = eras[Math.min(eras.length - 1, Math.floor((pt - 100000) / 90000))];
+    const kd  = kinds[idx % kinds.length];
+    const info = kd.mk(idx);
+    const stepNo = (idx % 18) + 1;
+    HIDDEN_SKILLS.push({
+      pt, id:'h'+pt, ic:kd.ic, nm:era + ' ' + stepNo + '식·' + kd.suf,
+      desc: (pt % 50000 === 0 ? ('['+pt.toLocaleString('ko-KR')+'pt 대표석] ') : '') + info.desc,
+      fx: info.fx
+    });
+  });
+})();
 const HIDDEN_PT_MAP = {};
 HIDDEN_SKILLS.forEach(h => { HIDDEN_PT_MAP[h.id] = h.pt; });
 
@@ -811,7 +863,7 @@ const FANTASY_ALLIES = [
 ];
 
 /* 12종 무림 신의 코스튬 DB:
-   - 보유 효과(own): 해금 즉시 영구 중첩! 영석 강화(Lv.1~30) 시 보유 효과 최대 x3.25배 증폭!
+   - 보유 효과(own): 해금 즉시 영구 중첩! 영석 강화(Lv.1~100) 시 보유 효과 최대 x3.25배 증폭!
    - 장착 효과(act): 능력치 장착 시 빌드별 특화 보너스 발동!
    - 외형 이펙트(fx): 전장 캐릭터 망토·관모·파티클·검기 색채 실시간 변화 (능력치 장착과 외형 착용 분리 가능!) */
 const COSTUMES = [
@@ -858,7 +910,37 @@ const COSTUMES = [
   {id:'c38', ic:'☄️', nm:'만상종언 심판주재복', cost:600000000000,upgBase:125000000000,col:'#e879f9',cape:'#581c87', hueShift:0, fx:'thunder', own:{atk:7800.0,def:7800.0,hp:7800.0,crD:60.0},    act:{allMul:90.0,ilsMul:3.5,genProc:1},ownTxt:'공·방·체 +78만% · 치피 +6,000%',     actTxt:'최종 공·방·체 x90배 · 일섬 x4.5배'},
   {id:'c39', ic:'👑', nm:'삼백겁무상절대신의', cost:990000000000,upgBase:200000000000,col:'#ffffff',cape:'#ca8a04', hueShift:0, fx:'prism',   own:{atk:11000.0,def:11000.0,hp:11000.0,eco:50.0,qi:50.0,gem:20.0},act:{allMul:120.0,bMul:3.0,skMul:3.0,genProc:1,thProc:1},ownTxt:'공·방·체 +110만% · 은자/수련 +5,000% · 영석 +2,000%',actTxt:'최종 공·방·체 x120배 · 평타/무공 x4배 · 전 신벌 동시발동!'}
 ];
-const COS_MAX_LV = 30;
+/* c40 ~ c79: 40종 심연·신역·천겁종극 초월 신의 자동 확장 (총 80종 · 해금 비용 5조 ~ 10^54 영석 · 최대 Lv.100!) */
+(function expandCostumesTo80(){
+  const eraNms = ['심연마제','아카식성좌','시공초월','인과절멸','다중우주','영겁불멸','태초근원','천겁종극'];
+  const partNms = ['투신전갑','성광면류복','드래곤갓의','사신군주의','창조주신복'];
+  const icons = ['🔥','🌌','⚡','👑','💎','🌀','🔮','🐲'];
+  const cols  = ['#fb7185','#38bdf8','#facc15','#e879f9','#34d399','#a78bfa','#60a5fa','#fef08a'];
+  const capes = ['#881337','#0c4a6e','#713f12','#581c87','#064e3b','#3b0764','#1e3a8a','#854d0e'];
+  const fxs   = ['dragon','star','thunder','prism','ice','shadow','taiji','gold'];
+  for(let k=0; k<40; k++){
+    const id = 'c' + (40 + k);
+    const era = eraNms[Math.floor(k / 5)];
+    const prt = partNms[k % 5];
+    const nm  = (k === 39) ? '천겁종극유일창조신의' : (era + ' ' + prt);
+    const cost = Math.floor(5e12 * Math.pow(11.8, k));
+    const upgBase = Math.floor(cost * 0.22);
+    const pMul = Math.pow(1.36, k + 1);
+    const statV = Math.round(14000 * pMul);
+    const ecoV  = Math.round(65 * Math.pow(1.20, k + 1));
+    const gemV  = Math.round(24 * Math.pow(1.14, k + 1));
+    const actM  = Math.round(145 * Math.pow(1.22, k + 1));
+    COSTUMES.push({
+      id, ic:icons[k%8], nm, cost, upgBase,
+      col:cols[k%8], cape:capes[k%8], hueShift:0, fx:fxs[k%8],
+      own:{atk:statV, def:statV, hp:statV, eco:ecoV, qi:ecoV, gem:gemV},
+      act:{allMul:actM, bMul:3.5 + k*0.35, skMul:3.5 + k*0.35, genProc:1, thProc:1},
+      ownTxt:'공·방·체 +'+fmt(statV*100)+'% · 은자/수련 +'+fmt(ecoV*100)+'% · 영석 +'+fmt(gemV*100)+'%',
+      actTxt:'최종 공·방·체 x'+fmt(actM)+'배 · 평타/무공 x'+(4.5+k*0.35).toFixed(1)+'배'
+    });
+  }
+})();
+const COS_MAX_LV = 100;
 const CHAPTERS = [
   '청산녹림','고블린 마굴','취죽림','오크 대초원','단풍협곡','엘븐하임 신수림',
   '흑풍채','드워프 화산요새','만년설봉','언데드 마왕성','독룡담','고대 드래곤 레어',
@@ -894,7 +976,7 @@ function defState(){
     alchCnt:0, pulls:0, usedCoupons:[], dngCd:{gld:0,gem:0}, friends:[],
     upg:{atk:1, hp:1, def:1, crR:0, crD:0, spd:0, prc:0},
     sk:[1,1,0,0], bst:[0,0,0,0,0], fAlly:[0,0,0,0,0],
-    cosOwn:{c0:1}, eqCos:'c0', visCos:'c0', heroVisMode:'origin', showCompanions:false, numStyle:'kr_alpha',
+    cosOwn:{c0:1}, eqCos:'c0', visCos:'c0', heroVisMode:'origin', showCompanions:false, numStyle:'kr_alpha', diffMode:0,
     eqStar:{wpn:0,arm:0,hlm:0,sho:0,rng:0,amu:0},
     inv, eq, slotEnh, newTier, ts:Date.now()
   };
@@ -928,6 +1010,7 @@ function sanitizeLoadedState(d){
   if(!Array.isArray(next.fAlly) || next.fAlly.length < 5) next.fAlly = [0,0,0,0,0];
   if(!['origin','aura','costume'].includes(next.heroVisMode)) next.heroVisMode = 'origin';
   if(!['kr_alpha','kr_myth','alpha_all','kr_step'].includes(next.numStyle)) next.numStyle = 'kr_alpha';
+  next.diffMode = Math.max(0, Math.min(4, Math.floor(Number(next.diffMode)||0)));
   next.showCompanions = !!next.showCompanions;
   next.eqStar = Object.assign({wpn:0,arm:0,hlm:0,sho:0,rng:0,amu:0}, (d && d.eqStar) || {});
   SLOTS.forEach(s=>{ next.eqStar[s.id] = Math.max(0, Math.floor(Number(next.eqStar[s.id])||0)); });
@@ -1074,13 +1157,16 @@ function calcHighRebirthBonuses(){
 }
 
 function realmReq(r){
-  // 기존 300경 달성 누적 수련치(~4e41)가 약 100경 전후에 도달하도록 재계산 (경지 능력치 옵션은 기존 동일 유지!)
+  // 1~100경(~10^41) -> 101~300경(~10^115) -> 301~1,000경(~10^291 하드코어 종극 구간!)
   if(r < 99) return Math.floor(350 * Math.pow(2.49, r));
-  return Math.floor(350 * Math.pow(2.49, 98) * Math.pow(2.35, r - 98));
+  if(r < 299) return Math.floor(350 * Math.pow(2.49, 98) * Math.pow(2.35, r - 98));
+  const base299 = 350 * Math.pow(2.49, 98) * Math.pow(2.35, 200);
+  return safeFin(Math.floor(base299 * Math.pow(1.772, r - 298)), 1e293);
 }
 function calcRlmPow(r){
   if(r < 100) return Math.pow(1.102, r);
-  return Math.pow(1.102, 99) * Math.pow(1.115, r - 99);
+  if(r < 300) return Math.pow(1.102, 99) * Math.pow(1.115, r - 99);
+  return Math.pow(1.102, 99) * Math.pow(1.115, 200) * Math.pow(1.092, r - 299);
 }
 /* 초고관문(3,000~100,000관문+) Infinity(10^308) 오버플로우 및 NaN 원천 차단 엔진 */
 const SAFE_MAX_VAL = 1e296;
@@ -1092,10 +1178,20 @@ function safeFin(v, fallback){
 function safeAdd(cur, add){
   return safeFin((Number(cur)||0) + (Number(add)||0), SAFE_MAX_VAL);
 }
+const DIFF_MODES = [
+  {nm:'🔥일반', hpMul:1,    atkMul:1,    rwMul:1,   col:'#fed7aa', bd:'#f97316'},
+  {nm:'🩸수라', hpMul:1e4,  atkMul:250,  rwMul:4.5, col:'#fca5a5', bd:'#ef4444'},
+  {nm:'💀지옥', hpMul:1e10, atkMul:2e5,  rwMul:22,  col:'#f0abfc', bd:'#d946ef'},
+  {nm:'🌌심연', hpMul:1e20, atkMul:5e9,  rwMul:110, col:'#7dd3fc', bd:'#0284c7'},
+  {nm:'👑종극', hpMul:1e35, atkMul:1e16, rwMul:600, col:'#fef08a', bd:'#eab308'}
+];
+function getDiffCfg(){ try{ return DIFF_MODES[(G && G.diffMode) || 0] || DIFF_MODES[0]; }catch(e){ return DIFF_MODES[0]; } }
 function effStageExp(stg){
   const s = Math.max(0, (Number(stg)||1) - 1);
-  if(s <= 700) return s;
-  return Math.min(2650, 700 + Math.pow(s - 700, 0.62) * 5.8);
+  if(s <= 500) return s;
+  // 500관문 이후 차원 결계 강화: 이전보다 훨씬 묵직하고 도전적인 적 성장세 유지 (동시에 10^295 안전 상한 보장!)
+  const riftWall = Math.floor(s / 250) * 14;
+  return Math.min(2580, 500 + Math.pow(s - 500, 0.78) * 3.9 + riftWall);
 }
 function safeExpCost(base, mul, lv, knee){
   const k = knee || 450;
@@ -1110,7 +1206,7 @@ function stageGold(stg){
 }
 function stageQi(stg){
   const e = effStageExp(stg);
-  return safeFin(Math.floor(11 * Math.pow(1.22, e) * (1 + stg * 0.12)), SAFE_MAX_VAL);
+  return safeFin(Math.floor(11 * Math.pow(1.188, e) * (1 + stg * 0.12)), SAFE_MAX_VAL);
 }
 function stageGemUnit(stg, isBoss){
   const s = Math.max(1, Number(stg)||1);
@@ -1119,27 +1215,33 @@ function stageGemUnit(stg, isBoss){
 }
 function stageEnemyHp(stg, isBoss){
   const e = effStageExp(stg);
-  const raw = 95 * Math.pow(1.255, e) * (1 + stg * 0.15) * (isBoss ? 7.5 : 1);
+  const df = getDiffCfg();
+  const bossFort = isBoss ? (8.5 + Math.floor((Number(stg)||1) / 200) * 3.5) : 1;
+  const raw = 95 * Math.pow(1.255, e) * (1 + stg * 0.18) * bossFort * df.hpMul;
   return safeFin(Math.max(10, Math.floor(raw)), SAFE_MAX_VAL);
 }
 function stageEnemyAtk(stg, isBoss){
   const e = effStageExp(stg);
-  const raw = 10 * Math.pow(1.205, e) * (isBoss ? 2.05 : 1);
+  const df = getDiffCfg();
+  const raw = 10 * Math.pow(1.212, e) * (isBoss ? 2.45 : 1) * df.atkMul;
   return safeFin(Math.max(2, Math.floor(raw)), 1e285);
 }
 
 function calcRbGain(){
   if(G.stg < 10) return {pts:0, gems:0, tag:'제 10관문(1-10) 도달 시 윤회전생 해금'};
   const hr = calcHighRebirthBonuses();
-  const raw = Math.sqrt(G.stg - 9) * 18 + Math.max(0, G.stg - 80) * 1.45 + Math.pow(Math.max(0, G.stg - 180), 1.08) * 0.85;
+  const raw = Math.sqrt(G.stg - 9) * 18 + Math.max(0, G.stg - 80) * 1.35 + Math.pow(Math.max(0, G.stg - 300), 1.12) * 0.95;
   const rec = G.maxRbStg || 0;
   let mul = 1, tag = '최고 환생 관문 돌파 (100% 지급)';
-  if(rec > 0 && G.stg <= rec){ mul = 0.75; tag = '기존 최고('+rec+'관문) 이하 구간 (75% 지급)'; }
-  else if(rec > 0 && G.stg >= rec + 5){ mul = 1.35; tag = '신기록 +5관문 돌파 보너스 (135% 지급!)'; }
-  const rbDao = (hasHidden('h13500') ? 1.5 : 1) * hr.rbMul;
-  const pts = Math.max(1, Math.floor(((raw * mul) / (1 + (G.rebirth||0)/16000)) * rbDao));
-  const wMul = (hasHidden('h3600') ? 1.6 : 1) * (hasHidden('h8500') ? 1.8 : 1) * hr.wealthMul * rbDao;
-  return {pts, gems: Math.floor(pts * 90 * wMul), tag};
+  if(rec > 0 && G.stg <= rec){ mul = 0.55; tag = '기존 최고('+rec+'관문) 이하 반복 (55% 지급 · 더 높은 관문 돌파 필요!)'; }
+  else if(rec > 0 && G.stg >= rec + 10){ mul = 1.40; tag = '신기록 +10관문 돌파 보너스 (140% 지급!)'; }
+  // 과도한 환생포인트 폭주 억제: 누적 환생공력이 높을수록 더 높은 관문을 뚫어야 대량 획득 가능!
+  const effRbDao = (hasHidden('h13500') ? 1.35 : 1) * (1 + Math.log10(Math.max(1, hr.rbMul)) * 1.45);
+  const curRb = G.rebirth || 0;
+  const resist = 1 + curRb / 14000 + Math.pow(Math.max(0, curRb - 80000) / 18000, 1.55);
+  const pts = Math.max(1, Math.floor((raw * mul * effRbDao) / resist));
+  const gemBonus = safeFin(pts * 120 * Math.min(1e12, (hasHidden('h3600') ? 1.6 : 1) * hr.wealthMul), 1e25);
+  return {pts, gems: Math.floor(gemBonus), tag};
 }
 
 /* 4번 패치용: 장비 슬롯 실시간 적용 수치 & 다음 강화 미리보기 계산기 */
@@ -1148,8 +1250,16 @@ function getSynMul(){
 }
 
 function getCostume(id){ return COSTUMES.find(c=>c.id===id) || COSTUMES[0]; }
-function cosLvMul(lv){ return lv > 0 ? (1 + (lv - 1) * 0.25) : 0; }
-function cosUpgCost(c, lv){ return Math.floor(c.upgBase * Math.pow(1.55, Math.max(0, lv - 1))); }
+function cosLvMul(lv){
+  if(lv <= 0) return 0;
+  if(lv <= 30) return 1 + (lv - 1) * 0.25;
+  return (1 + 29 * 0.25) + (lv - 30) * 0.65;
+}
+function cosUpgCost(c, lv){
+  const l = Math.max(1, lv);
+  if(l <= 30) return safeFin(Math.floor(c.upgBase * Math.pow(1.55, l - 1)), 1e290);
+  return safeFin(Math.floor(c.upgBase * Math.pow(1.55, 29) * Math.pow(2.22, l - 30)), 1e290);
+}
 
 function calcCostumeBonuses(){
   const b = {
@@ -1174,7 +1284,7 @@ function calcCostumeBonuses(){
     }
   });
   /* 의상각 도감효과 개편: 앞쪽 낮은 등급 코스튬도 승급할 때마다 전체 곱연산 도감배율 & 재화 획득량이 동일 폭으로 대폭 상승!
-     - 해금 1종당 +10% / 모든 코스튬 승급 +1Lv당 +6% / Lv.30 마스터 달성 시 종당 +25% 추가 (만상일체 시너지 증폭 적용!) */
+     - 해금 1종당 +10% / 모든 코스튬 승급 +1Lv당 +6% / Lv.100 마스터 달성 시 종당 +25% 추가 (만상일체 시너지 증폭 적용!) */
   const setBonus = 1 + (b.ownCnt * 0.10 + b.upgSum * 0.06 + b.maxCnt * 0.25) * synM;
   const codexWealth = (b.upgSum * 0.03 + b.maxCnt * 0.12) * synM;
   b.eco += codexWealth; b.qi += codexWealth; b.gem += codexWealth * 0.6;
@@ -1210,7 +1320,10 @@ function tierMythicStep(tierIdx){
     + (tierIdx >= 35 ? (tierIdx - 34) * 2.60 : 0)
     + (tierIdx >= 45 ? (tierIdx - 44) * 4.20 : 0)
     + (tierIdx >= 65 ? (tierIdx - 64) * 7.50 : 0)
-    + (tierIdx >= 85 ? (tierIdx - 84) * 14.0 : 0);
+    + (tierIdx >= 85 ? (tierIdx - 84) * 14.0 : 0)
+    + (tierIdx >= 100 ? (tierIdx - 99) * 28.0 : 0)
+    + (tierIdx >= 150 ? (tierIdx - 149) * 65.0 : 0)
+    + (tierIdx >= 200 ? (tierIdx - 199) * 150.0 : 0);
 }
 
 function calcSlotDetail(slotId, tierIdx, enhLv){
@@ -1229,11 +1342,13 @@ function calcSlotDetail(slotId, tierIdx, enhLv){
   const tStep = tierMythicStep(tierIdx);
 
   if(slotId==='wpn'){
-    const val = (tierIdx>=0 ? Math.pow(1.44, tierIdx+1)*enh : enh) * (1 + codexBonus) * starMul;
+    const tPow = tierIdx < 0 ? 1 : (tierIdx < 100 ? Math.pow(1.44, tierIdx+1) : Math.pow(1.44, 100) * Math.pow(1.24, tierIdx - 99));
+    const val = safeFin((tierIdx>=0 ? tPow*enh : enh) * (1 + codexBonus) * starMul, 1e180);
     return {val, cCnt, codexBonus, starMul};
   }
   if(slotId==='arm'){
-    const val = (tierIdx>=0 ? Math.pow(1.40, tierIdx+1)*enh : enh) * (1 + codexBonus) * starMul;
+    const tPow = tierIdx < 0 ? 1 : (tierIdx < 100 ? Math.pow(1.40, tierIdx+1) : Math.pow(1.40, 100) * Math.pow(1.22, tierIdx - 99));
+    const val = safeFin((tierIdx>=0 ? tPow*enh : enh) * (1 + codexBonus) * starMul, 1e180);
     return {val, cCnt, codexBonus, starMul};
   }
   if(slotId==='hlm'){
@@ -1258,8 +1373,8 @@ function calcSlotDetail(slotId, tierIdx, enhLv){
 function getTierRawDesc(slotId, tier, enhMul){
   const em = enhMul || 1;
   const tStep = tierMythicStep(tier);
-  if(slotId==='wpn'){ const v = Math.pow(1.44, tier+1)*em; return '공 x' + (v<100 ? v.toFixed(2) : fmt(v)); }
-  if(slotId==='arm'){ const v = Math.pow(1.40, tier+1)*em; return '체·방 x' + (v<100 ? v.toFixed(2) : fmt(v)); }
+  if(slotId==='wpn'){ const v = (tier<100 ? Math.pow(1.44, tier+1) : Math.pow(1.44, 100)*Math.pow(1.24, tier-99))*em; return '공 x' + (v<100 ? v.toFixed(2) : fmt(v)); }
+  if(slotId==='arm'){ const v = (tier<100 ? Math.pow(1.40, tier+1) : Math.pow(1.40, 100)*Math.pow(1.22, tier-99))*em; return '체·방 x' + (v<100 ? v.toFixed(2) : fmt(v)); }
   if(slotId==='hlm') return '치피 +' + fmt(Math.round(tStep*22*em)) + '%';
   if(slotId==='sho') return '공속 +' + (tStep*2.5*em).toFixed(1) + '%';
   if(slotId==='rng') return '보스 +' + fmt(Math.round(tStep*14*em)) + '%';
@@ -1396,7 +1511,8 @@ function calcStats(){
   const bmFactor = Math.min(1e15, basicMul);
   const rawCp = atk * bmFactor * 0.45 * crFactor * spd * prFactor * bsFactor + hp * 0.25 + def * 1.4 + soulEffAtk * 1.5;
   const cp = safeFin(Math.floor(rawCp), SAFE_MAX_VAL);
-  const sEco = safeFin(ecoMul, 1e60), sQi = safeFin(qiMul, 1e60), sGem = safeFin(gemMul, 1e35);
+  const tamedGem = gemMul <= 1e6 ? gemMul : (1e6 * Math.pow(gemMul / 1e6, 0.55));
+  const sEco = safeFin(ecoMul, 1e120), sQi = safeFin(qiMul, 1e180), sGem = safeFin(tamedGem, 1e42);
   return {atk, hp, def, dmgRedPct, basicMul:safeFin(basicMul,1e40), crR, crD:safeFin(crD,1e40), spd, prc:safeFin(prc,1e40), bossDmg:safeFin(bossDmg,1e40), skDmg:safeFin(skDmg,1e40), cdr, dblChance, ilseomMul:safeFin(ilseomMul,1e30), vamp, ecoMul:sEco, qiMul:sQi, gemMul:sGem, soulEffAtk, cp, slow, cs, hr, eqv};
 }
 
@@ -1549,13 +1665,14 @@ function onEnemyKilled(){
   // 자동OFF(동일 관문 반복 수련) 시 스택 +2, 자동ON 시 +1 누적 (최대 100스택 = +30% 상한 동일)
   B.farmStacks = Math.min(100, (B.farmStacks || 0) + (G.autoStg ? 1 : 2));
   const farmMul = getFarmMasteryMul();
-  const mult = (B.isBoss ? 5.5 : 1.0) * farmMul;
+  const dfRw = getDiffCfg().rwMul;
+  const mult = (B.isBoss ? 5.5 : 1.0) * farmMul * dfRw;
 
   const gGain = Math.max(1, Math.floor(stageGold(G.stg) * mult * S.ecoMul));
   const qGain = Math.max(1, Math.floor(stageQi(G.stg) * mult * S.qiMul));
   const gemChance = B.isBoss ? 1.0 : Math.min(0.44, 0.34 * farmMul);
   if(Math.random() < gemChance){
-    const mGain = Math.max(2, Math.floor(stageGemUnit(G.stg, B.isBoss) * farmMul * S.gemMul));
+    const mGain = Math.max(2, Math.floor(stageGemUnit(G.stg, B.isBoss) * farmMul * Math.sqrt(dfRw) * S.gemMul));
     G.gem = safeAdd(G.gem, mGain);
   }
   G.gld = safeAdd(G.gld, gGain); G.qi = safeAdd(G.qi, qGain);
@@ -1563,7 +1680,7 @@ function onEnemyKilled(){
   const dropChance = B.isBoss ? 1.0 : Math.min(0.195, 0.15 * farmMul);
   if(Math.random() < dropChance){
     const sl = SLOTS[Math.floor(Math.random()*SLOTS.length)];
-    const maxDrop = Math.min(89, Math.floor((G.stg - 1) / 9));
+    const maxDrop = Math.min(185, Math.floor(Math.pow(Math.max(0, G.stg - 1), 0.78) * 0.45));
     const tier = Math.min(maxDrop, Math.floor(Math.pow(Math.random(), 2.05) * (maxDrop + 1)));
     gainEquipItem(sl.id, tier, 1, false);
   }
@@ -2185,11 +2302,12 @@ function runSynthesis(slotIds){
     const sl = SLOTS.find(x=>x.id===sid);
     const beforeMax = getMaxOwnedTier(sid);
     for(let t=0; t<EQ_TIERS-1; t++){
+      const need = getSynthNeed(t);
       const cur = G.inv[sid][t] || 0;
-      if(cur >= 6){
-        const pairs = Math.floor((cur - 1) / 5);
+      if(cur >= need + 1){
+        const pairs = Math.floor((cur - 1) / need);
         if(pairs > 0){
-          G.inv[sid][t] -= pairs * 5;
+          G.inv[sid][t] -= pairs * need;
           G.inv[sid][t+1] = (G.inv[sid][t+1] || 0) + pairs;
           logs.push({sl, fromT:t, toT:t+1, cnt:pairs});
         }
@@ -2197,10 +2315,10 @@ function runSynthesis(slotIds){
     }
     const topIdx = EQ_TIERS - 1;
     const topCnt = G.inv[sid][topIdx] || 0;
-    if(topCnt >= 6){
-      const starGain = Math.floor((topCnt - 1) / 5);
+    if(topCnt >= 11){
+      const starGain = Math.floor((topCnt - 1) / 10);
       if(starGain > 0){
-        G.inv[sid][topIdx] -= starGain * 5;
+        G.inv[sid][topIdx] -= starGain * 10;
         G.eqStar[sid] = ((G.eqStar && G.eqStar[sid]) || 0) + starGain;
         logs.push({sl, fromT:topIdx, toT:topIdx, cnt:starGain, isStar:true, newStar:G.eqStar[sid]});
       }
@@ -2242,7 +2360,7 @@ function openSynthResultModal(anyNew, records, logs){
   logs.forEach(l=>{
     if(l.isStar){
       html += '<div style="font-size:11px;background:#2e1b06;border:1px solid #facc15;border-radius:7px;padding:6px 8px;display:flex;justify-content:space-between;color:#fef08a;font-weight:900">'
-        + '<span>🌟 '+slotIcon(l.sl)+' '+l.sl.nm+' 100등급 초월 각성</span><span>★+'+fmt(l.cnt)+' (현재 ★'+fmt(l.newStar)+' · 위력 x'+fmt(getEqStarMul(l.sl.id))+')</span></div>';
+        + '<span>🌟 '+slotIcon(l.sl)+' '+l.sl.nm+' 250등급 종극 각성</span><span>★+'+fmt(l.cnt)+' (현재 ★'+fmt(l.newStar)+' · 위력 x'+fmt(getEqStarMul(l.sl.id))+')</span></div>';
       return;
     }
     html += '<div style="font-size:11px;background:#0a1020;border:1px solid #223254;border-radius:7px;padding:5px 8px;display:flex;justify-content:space-between">'
@@ -2263,10 +2381,77 @@ function rollOnePullTier(maxUnlock, stgBoost){
 }
 
 /* 대량 올인 소환(수백만~수억 회)도 렉 없이 0.001초 만에 정밀 분배하는 고속 소환기 */
+function getSynthNeed(t){
+  return t < 99 ? 5 : (t < 179 ? 7 : 10);
+}
+function executeAbyssPullsOnSlot(slotId, totalCnt){
+  if(totalCnt <= 0) return -1;
+  // 신역 고대소환: 500관문 이후 개방, 최고 관문(maxStg)을 실제로 높게 등반해야 상위 등급(최대 220등급) 소환 해금! (221~250등급은 오직 합성 전용!)
+  const abyssMax = Math.min(219, 92 + Math.floor(Math.pow(Math.max(0, G.maxStg - 500), 0.64) * 0.27));
+  const abyssMin = Math.max(70, abyssMax - 24);
+  const counts = Array(EQ_TIERS).fill(0);
+  const SAMPLE = 4000;
+  const rollAbyss = () => {
+    const r = Math.random();
+    if(r < 0.002) return abyssMax;
+    if(r < 0.015) return Math.max(abyssMin, abyssMax - 1 - Math.floor(Math.random()*4));
+    if(r < 0.10)  return Math.max(abyssMin, abyssMax - 5 - Math.floor(Math.random()*6));
+    return abyssMin + Math.floor(Math.pow(Math.random(), 1.8) * Math.max(1, abyssMax - abyssMin - 4));
+  };
+  if(totalCnt <= SAMPLE){
+    for(let i=0; i<totalCnt; i++) counts[rollAbyss()]++;
+  }else{
+    const mul = Math.floor(totalCnt / SAMPLE), rem = totalCnt % SAMPLE;
+    for(let i=0; i<SAMPLE; i++) counts[rollAbyss()] += mul;
+    for(let i=0; i<rem; i++) counts[rollAbyss()]++;
+  }
+  const prevMax = getMaxOwnedTier(slotId);
+  let bestT = 0;
+  for(let t=0; t<EQ_TIERS; t++){
+    if(counts[t] > 0){ G.inv[slotId][t] = (G.inv[slotId][t] || 0) + counts[t]; bestT = t; }
+  }
+  if(bestT > prevMax){ G.newTier[slotId] = bestT; if(bestT > G.eq[slotId]) G.eq[slotId] = bestT; }
+  return bestT;
+}
+function pullAbyssEquip(mode){
+  const unitCost = 100000000; // 1회당 1억 영석!
+  if(G.maxStg < 500){ toast('⚠️ 신역 고대소환은 500관문 돌파 후 해금됩니다!'); return; }
+  if(G.gem < unitCost){ toast('💎 영석이 부족합니다! (신역 소환 1회당 💎1억 필요)'); return; }
+  let pulls = 0;
+  if(mode === '100'){
+    if(G.gem < unitCost * 100){ toast('💎 100억 영석이 필요합니다!'); return; }
+    pulls = 100; G.gem -= unitCost * 100;
+    const bt = executeAbyssPullsOnSlot(selEqSlot, pulls);
+    const sl = SLOTS.find(x=>x.id===selEqSlot);
+    toast('🌌 신역 100회 소환! 최고 ['+itemName(sl, bt)+' ('+(bt+1)+'등급)] 획득!');
+  }else if(mode === 'all_single'){
+    pulls = Math.min(5000000, Math.floor(G.gem / unitCost));
+    if(pulls <= 0){ toast('💎 영석이 부족합니다!'); return; }
+    G.gem -= pulls * unitCost;
+    const bt = executeAbyssPullsOnSlot(selEqSlot, pulls);
+    const sl = SLOTS.find(x=>x.id===selEqSlot);
+    toast('🌌 ['+sl.nm+'] 신역 올인 '+fmt(pulls)+'회 소환! 최고 ['+(bt+1)+'등급] 획득!');
+  }else{
+    pulls = Math.min(6000000, Math.floor(G.gem / unitCost));
+    if(pulls < 6){ toast('💎 6부위 균등 신역소환은 최소 💎6억이 필요합니다!'); return; }
+    G.gem -= pulls * unitCost;
+    const each = Math.floor(pulls / 6);
+    let rem = pulls % 6, gBest = 0;
+    SLOTS.forEach(s => {
+      const n = each + (rem > 0 ? 1 : 0); if(rem > 0) rem--;
+      const bt = executeAbyssPullsOnSlot(s.id, n);
+      if(bt > gBest) gBest = bt;
+    });
+    toast('🌌 6부위 균등 신역 올인(총 '+fmt(pulls)+'회)! 최고 ['+(gBest+1)+'등급] 획득!');
+  }
+  G.pulls = safeAdd(G.pulls||0, pulls);
+  saveGame(); updateHeaderUI(); renderPanel();
+}
 function executeBulkPullsOnSlot(slotId, totalCnt){
   if(totalCnt <= 0) return -1;
-  const maxUnlock = Math.min(94, 3 + Math.floor(G.maxStg / 9));
-  const stgBoost  = Math.min(72, Math.floor(G.maxStg / 13));
+  // 일반 소환은 최대 100등급(idx 99)까지만 출현! 101~250등급은 고관문 등반 + 신역 고대소환 + 합성으로 돌파!
+  const maxUnlock = Math.min(99, 3 + Math.floor(G.maxStg / 11));
+  const stgBoost  = Math.min(72, Math.floor(G.maxStg / 14));
   const counts = Array(EQ_TIERS).fill(0);
   const SAMPLE = 6000;
 
@@ -2463,7 +2648,7 @@ function buyAllTrainEven(){
 }
 
 function tryBreakRealm(){
-  if(G.rlm >= REALMS.length - 1){ toast('이미 300경지 [삼백겁무상절대신 극진] 정점에 도달했습니다!'); return; }
+  if(G.rlm >= REALMS.length - 1){ toast('이미 1,000경지 [천겁종극 유일절대신 극진] 최종 정점에 도달했습니다!'); return; }
   const req = realmReq(G.rlm);
   if(G.qi < req){ toast('☯ 수련치가 부족합니다!'); return; }
   G.qi -= req; G.rlm++; rlPvIdx = G.rlm;
@@ -2483,7 +2668,7 @@ function countAffordableRealms(){
 }
 
 function tryBreakRealmAll(){
-  if(G.rlm >= REALMS.length - 1){ toast('이미 300경지 [삼백겁무상절대신 극진] 정점에 도달했습니다!'); return; }
+  if(G.rlm >= REALMS.length - 1){ toast('이미 1,000경지 [천겁종극 유일절대신 극진] 최종 정점에 도달했습니다!'); return; }
   let cnt = 0;
   while(G.rlm < REALMS.length - 1){
     const req = realmReq(G.rlm);
@@ -2679,7 +2864,7 @@ function upgAllFantasyAlliesEven(){
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
-/* 코스튬 해금 · 강화(Lv.1~30) · 능력치 장착 · 외형 착용(형상변환) */
+/* 코스튬 해금 · 강화(Lv.1~100) · 능력치 장착 · 외형 착용(형상변환) */
 function pickCosPreview(cid){
   selCosId = cid;
   renderPanel();
@@ -2734,7 +2919,7 @@ function equipCostumeVisOnly(cid){
 /* 보유 코스튬 일괄 승급 (저렴한 앞쪽 코스튬부터 우선 승급해 도감효과를 극대화!) */
 function upgOwnedCostumesAll(){
   let cnt = 0, guard = 0;
-  while(guard++ < 2500){
+  while(guard++ < 8500){
     let bestC = null, minCost = Infinity;
     COSTUMES.forEach(c => {
       const lv = (G.cosOwn && G.cosOwn[c.id]) || 0;
@@ -2811,6 +2996,13 @@ function updateHeaderUI(){
   const fmPct = Math.round((getFarmMasteryMul() - 1) * 100); document.getElementById('uiWaveTxt').textContent = (B.isBoss ? '💀 보스 결전!' : ('처치 '+G.wave+'/5')) + (fmPct > 0 ? (' · 🔥자동효율+'+fmPct+'%') : '');
   document.getElementById('uiWaveBar').style.width = (B.isBoss ? 100 : (G.wave/5)*100) + '%';
 
+  const db = document.getElementById('uiDiffBtn');
+  if(db){
+    const df = getDiffCfg();
+    db.textContent = df.nm;
+    db.style.color = df.col;
+    db.style.borderColor = df.bd;
+  }
   const wb = document.getElementById('uiWorldBtn');
   if(wb){
     wb.textContent = G.worldMode === 'fantasy' ? '🏰판타지' : (G.worldMode === 'murim' ? '🏯무림' : '🌀융합');
@@ -2862,6 +3054,13 @@ function setTab(tab){
 function setBuyMul(m){ buyMul = m; renderPanel(); }
 function setSkBuyMul(m){ skBuyMul = m; renderPanel(); }
 function setSkFilter(f){ skFilter = f; renderPanel(); }
+function cycleDiffMode(){
+  G.diffMode = ((G.diffMode || 0) + 1) % DIFF_MODES.length;
+  const df = getDiffCfg();
+  spawnEnemy(B.isBoss);
+  updateHeaderUI(); saveGame();
+  toast(df.nm + ' 난이도 돌입! (적 체력 x'+fmt(df.hpMul)+' · 보상 x'+df.rwMul+'배!)', 1600);
+}
 function cycleWorldMode(){
   const order = ['fusion','fantasy','murim'];
   const idx = (order.indexOf(G.worldMode || 'fusion') + 1) % order.length;
@@ -2926,11 +3125,13 @@ function renderPanel(){
       }
 
       const openCnt = HIDDEN_SKILLS.filter(hs=>G.rebirth>=hs.pt).length;
-      h += '<div class="sec-hd" style="margin-top:4px"><span class="sec-ti">👻 전생영혼 & 환생 비기 ('+openCnt+'/'+HIDDEN_SKILLS.length+')</span><span style="font-size:9.5px;color:#fde047">~6천(300) · ~4만(500) · ~10만pt(1천단위)</span></div>';
-      h += '<div style="display:flex;gap:4px">'
-        + '<button class="mbtn'+(skFilter==='all'?' on':'')+'" onclick="setSkFilter(\'all\')">전체 ('+HIDDEN_SKILLS.length+')</button>'
-        + '<button class="mbtn'+(skFilter==='lock'?' on':'')+'" onclick="setSkFilter(\'lock\')">미개방 ('+(HIDDEN_SKILLS.length-openCnt)+')</button>'
-        + '<button class="mbtn'+(skFilter==='open'?' on':'')+'" onclick="setSkFilter(\'open\')">개방됨 ('+openCnt+')</button>'
+      h += '<div class="sec-hd" style="margin-top:4px"><span class="sec-ti">👻 전생영혼 & 환생 비기 ('+openCnt+'/'+HIDDEN_SKILLS.length+')</span><span style="font-size:9.5px;color:#fde047">~10만pt · ~30만(2500) · ~60만(5천) · ~100만pt(1만단위)</span></div>';
+      h += '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px">'
+        + '<button class="mbtn'+(skFilter==='lock'?' on':'')+'" style="padding:4px 2px;font-size:9px" onclick="setSkFilter(\'lock\')">미개방('+(HIDDEN_SKILLS.length-openCnt)+')</button>'
+        + '<button class="mbtn'+(skFilter==='open'?' on':'')+'" style="padding:4px 2px;font-size:9px" onclick="setSkFilter(\'open\')">개방('+openCnt+')</button>'
+        + '<button class="mbtn'+(skFilter==='low'?' on':'')+'" style="padding:4px 2px;font-size:9px" onclick="setSkFilter(\'low\')">~10만pt</button>'
+        + '<button class="mbtn'+(skFilter==='high'?' on':'')+'" style="padding:4px 2px;font-size:9px" onclick="setSkFilter(\'high\')">10만~100만</button>'
+        + '<button class="mbtn'+(skFilter==='all'?' on':'')+'" style="padding:4px 2px;font-size:9px" onclick="setSkFilter(\'all\')">전체('+HIDDEN_SKILLS.length+')</button>'
         + '</div>';
       h += '<div class="card" style="border-color:#38bdf8">'
         + '<div class="uname">👻 전생 수호 영혼 <span class="ulv">'+(G.soulAtk>0 ? '활동 중' : '환생 후 생성')+'</span></div>'
@@ -2938,10 +3139,15 @@ function renderPanel(){
           ? ('전생 <b>'+getSect(G.soulSect).name+' ('+REALMS[G.soulRlm]+')</b> 영혼이 화력 <b style="color:#7dd3fc">'+fmt(S.soulEffAtk)+'</b> 기공탄을 자동 발사합니다.')
           : '윤회전생 시 직전 본체 공격력의 <b>40%</b>를 고정 계승한 영혼이 함께 싸웁니다.')+'</div></div>';
 
+      let _shownHs = 0;
       HIDDEN_SKILLS.forEach(hs=>{
         const on = G.rebirth >= hs.pt;
         if(skFilter === 'lock' && on) return;
         if(skFilter === 'open' && !on) return;
+        if(skFilter === 'low' && hs.pt > 100000) return;
+        if(skFilter === 'high' && hs.pt <= 100000) return;
+        if(skFilter === 'lock' && _shownHs >= 60) return; // 미개방은 다음 목표 60개까지 쾌속 표시
+        _shownHs++;
         h += '<div class="card" style="opacity:'+(on?1:0.75)+';border-color:'+(on?'#a855f7':'#243456')+'"><div class="urow"><div class="uinfo">'
           + '<div class="uname">'+hs.ic+' '+hs.nm+' <span class="ulv" style="color:'+(on?'#4ade80':'#94a3b8')+'">'+(on?('개방됨 · '+fmt(hs.pt)+'pt'):('환생 '+fmt(hs.pt)+'pt'))+'</span></div>'
           + '<div class="udesc">'+hs.desc+'</div></div></div></div>';
@@ -2988,13 +3194,17 @@ function renderPanel(){
               + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#0284c7,#2563eb,#7c3aed);color:#fff;border-color:#93c5fd" '+(ap.pulls<=0?'disabled':'')+' onclick="pullEquipAllIn(\'single\')">'
               + '💎 이 부위 다이아 올인 소환 '+(ap.pulls>0?('(총 +'+fmt(ap.pulls)+'회)'):'(영석 부족)')+'</button>'
               + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;border-color:#99f6e4" '+(ap.pulls<6?'disabled':'')+' onclick="pullEquipAllIn(\'all6\')">'
-              + '💎 6부위 균등 올인</button></div>';
+              + '💎 6부위 일반 균등올인</button></div>'
+              + '<div style="display:grid;grid-template-columns:0.9fr 1.15fr 1fr;gap:4px;margin-top:5px">'
+              + '<button class="wide-btn" style="margin:0;padding:6px 4px;background:linear-gradient(135deg,#4c1d95,#7e22ce);color:#f3e8ff;border-color:#c084fc;font-size:9.5px" onclick="pullAbyssEquip(\'100\')">🌌 신역100회<br>(💎100억)</button>'
+              + '<button class="wide-btn" style="margin:0;padding:6px 4px;background:linear-gradient(135deg,#701a75,#db2777);color:#fff;border-color:#f472b6;font-size:9.5px" onclick="pullAbyssEquip(\'all_single\')">🌌 이 부위 신역올인<br>(101~220등급 해금)</button>'
+              + '<button class="wide-btn" style="margin:0;padding:6px 4px;background:linear-gradient(135deg,#991b1b,#dc2626);color:#fef08a;border-color:#fca5a5;font-size:9.5px" onclick="pullAbyssEquip(\'all6\')">🌌 6부위 신역올인<br>(회당 💎1억)</button></div>';
           })()
         + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px">'
         + '<button class="wide-btn" onclick="runSynthesis([\''+selEqSlot+'\'])">✨ 이 부위 도감보존 합성</button>'
         + '<button class="wide-btn" style="background:linear-gradient(135deg,#9333ea,#ec4899);color:#fff;border-color:#f9a8d4" onclick="runSynthesis([\'wpn\',\'arm\',\'hlm\',\'sho\',\'rng\',\'amu\'])">🔥 6부위 전체 일괄합성</button>'
         + '</div>'
-        + '<div style="font-size:9.5px;color:#94a3b8;margin-top:5px">※ 최초 1개는 [도감] 보존 · 여분 5개마다 상위 합성(최대 <b>100등급</b>)되며, <b>100등급 여분 5개마다 🌟초월 성급(★+1, 초월 배율 무한 중첩)</b>으로 자동 돌파됩니다!</div>';
+        + '<div style="font-size:9.5px;color:#94a3b8;margin-top:5px">※ <b>250등급 대확장!</b> 일반소환은 최대 100등급, <b>🌌신역소환(500관문+)</b>은 최고 관문에 비례해 최대 220등급까지 출현하며, 221~250등급은 오직 합성(1~100등급 여분5개 / 101~180등급 7개 / 181~250등급 10개)으로만 도달할 수 있습니다!</div>';
 
       const curStar = (G.eqStar && G.eqStar[selEqSlot]) || 0;
       if(curStar > 0){
@@ -3002,12 +3212,12 @@ function renderPanel(){
           + '🌟 이 부위 최종신기 초월 성급: ★'+fmt(curStar)+' 각성 중! (최종 위력 x'+(getEqStarMul(selEqSlot)<100?getEqStarMul(selEqSlot).toFixed(2):fmt(getEqStarMul(selEqSlot)))+'배 추가 증폭)</div>';
       }
 
-      h += '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:6px">'
-        + [['all','전체(100)'],[0,'1~25'],[1,'26~50'],[2,'51~75'],[3,'76~100']].map(p=>'<button class="mbtn'+(eqPage===p[0]?' on':'')+'" style="padding:4px 2px;font-size:9.5px" onclick="setEqPage(\''+p[0]+'\')">'+p[1]+'</button>').join('')
+      h += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:6px">'
+        + [['all','전체'],[0,'1~50'],[1,'51~100'],[2,'101~150'],[3,'151~200'],[4,'201~250']].map(p=>'<button class="mbtn'+(eqPage===p[0]?' on':'')+'" style="padding:4px 1px;font-size:9px" onclick="setEqPage(\''+p[0]+'\')">'+p[1]+'</button>').join('')
         + '</div>';
 
-      const tStart = eqPage === 'all' ? 0 : (Number(eqPage) * 25);
-      const tEnd   = eqPage === 'all' ? EQ_TIERS : Math.min(EQ_TIERS, tStart + 25);
+      const tStart = eqPage === 'all' ? 0 : (Number(eqPage) * 50);
+      const tEnd   = eqPage === 'all' ? EQ_TIERS : Math.min(EQ_TIERS, tStart + 50);
       h += '<div class="igrid">';
       for(let t=tStart; t<tEnd; t++){
         const cnt = G.inv[selEqSlot][t] || 0;
@@ -3021,7 +3231,7 @@ function renderPanel(){
           + '<div style="font-size:15px;opacity:'+(owned?1:0.3)+'">'+slotIcon(curSl)+'</div>'
           + '<div class="inm" style="color:'+(owned?TIER_COL[t]:'#64748b')+'">'+(t+1)+'.'+itemName(curSl, t)+'</div>'
           + '<div class="ival">'+getTierRawDesc(selEqSlot, t, enhMul)+'</div>'
-          + '<div class="icnt">'+(owned ? ('여분 '+surplus+'/5') : '미보유')+'</div></div>';
+          + '<div class="icnt">'+(owned ? ('여분 '+surplus+'/'+getSynthNeed(t)) : '미보유')+'</div></div>';
       }
       h += '</div></div>';
     }
@@ -3053,7 +3263,7 @@ function renderPanel(){
         + '</div>'
         + '<button class="wide-btn" style="margin-top:4px;padding:5px 6px;background:#13203b;color:#cbd5e1;border-color:#334155;font-size:10px" onclick="toggleShowCompanions()">'+(G.showCompanions?'👥 분신·전생영혼 잔영: 화면 표시 중 (클릭 시 숨김 · 화력 100% 유지)':'🙈 분신·전생영혼 잔영: 숨김 중 — 본체 가림 방지 (화력 100% 정상 발동!)')+'</button>'
         + '<div style="display:grid;grid-template-columns:1fr 1.15fr;gap:5px;margin-top:5px">'
-        + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border-color:#bae6fd" onclick="upgOwnedCostumesAll()">⚡ 보유 코스튬 균등 일괄승급 (Lv.30)</button>'
+        + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border-color:#bae6fd" onclick="upgOwnedCostumesAll()">⚡ 보유 코스튬 균등 일괄승급 (Lv.100)</button>'
         + '<button class="wide-btn" style="padding:7px 6px;background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;border-color:#f9a8d4" onclick="allInCostumesAll()">🔥 해금+전 코스튬 다이아 올인강화</button>'
         + '</div>'
         + '<div style="font-size:9.5px;color:#a7f3d0;margin-top:5px">※ 앞쪽 <b>초반 코스튬도 승급할 때마다 전체 [의상 도감배율]과 재화 보너스가 똑같이 상승</b>하며 Lv.10 달성 시 마스터 도감 보너스(+25%)가 추가됩니다!</div>'
@@ -3110,7 +3320,7 @@ function renderPanel(){
       const pvMeta  = getRealmVisualMeta(pvIdx);
 
       h += '<div class="card" style="border-color:#818cf8">'
-        + '<div class="sec-hd"><span class="sec-ti">🐉 초월 경지·서클 (1~300경 외형 진화)</span><span class="ulv">제 '+(G.rlm+1)+' / '+REALMS.length+'경 ('+pct100+'%)</span></div>'
+        + '<div class="sec-hd"><span class="sec-ti">🐉 초월 경지·서클 (1~1,000경 종극 확장)</span><span class="ulv">제 '+(G.rlm+1)+' / '+REALMS.length+'경 ('+pct100+'%)</span></div>'
         + '<div style="display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center;margin-top:6px;background:#080e1d;border:1px solid #263861;border-radius:9px;padding:7px">'
         + '<div style="text-align:center">'
         + '<canvas id="rlmPvCv" width="112" height="132" style="width:112px;height:132px;border-radius:8px;background:#142219;border:1px solid '+pvMeta.rCol+'"></canvas>'
@@ -3126,7 +3336,7 @@ function renderPanel(){
         + '<div style="background:#0c162b;border:1px solid #1e3358;border-radius:6px;padding:4px 6px;margin-top:4px;font-size:9.5px;color:#cbd5e1;line-height:1.38">'
         + '✨ <b style="color:'+pvMeta.rCol+'">['+(pvIdx+1)+'경 '+REALMS[pvIdx]+'] 외형</b>: '+pvMeta.summary+'</div>'
         + '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:4px">'
-        + [[0,'1경'],[15,'16경'],[42,'43경'],[99,'100경'],[140,'141경'],[199,'200경'],[299,'300경']].map(p=>'<button class="mbtn'+(pvIdx===p[0]?' on':'')+'" style="font-size:8.5px;padding:2px 4.5px" onclick="setRealmPreview('+p[0]+')">'+p[1]+'</button>').join('')
+        + [[0,'1경'],[99,'100경'],[299,'300경'],[499,'500경'],[699,'700경'],[849,'850경'],[999,'1000경']].map(p=>'<button class="mbtn'+(pvIdx===p[0]?' on':'')+'" style="font-size:8.5px;padding:2px 4.5px" onclick="setRealmPreview('+p[0]+')">'+p[1]+'</button>').join('')
         + '</div></div></div>'
         + '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px">'
         + '<button class="wide-btn" style="background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border-color:#c4b5fd" '+(isMaxR?'disabled':'')+' onclick="tryBreakRealm()">'
@@ -3141,7 +3351,7 @@ function renderPanel(){
       h += '<div class="card" style="border-color:#f59e0b">'
         + '<div class="sec-hd"><span class="sec-ti">♻️ 윤회전생 & 문파 변경</span><span class="ulv">누적 '+fmt(G.rebirth)+' pt ('+G.rbCnt+'회)</span></div>'
         + '<div class="udesc">영구 효과: 공·방·체 <b style="color:#fde047">x'+(1+G.rebirth*0.045).toFixed(2)+'</b> · 보스 +'+(G.rebirth*2)+'% · 치피 +'+(Math.round(G.rebirth*2.5))+'%<br>'
-        + '다음 개방 비기: <b style="color:#c084fc">'+(nxtSk ? (nxtSk.ic+' '+nxtSk.nm+' ('+fmt(nxtSk.pt)+'pt)') : '👑 100,000pt 148단계 전 절대창조 비기 개방 완료!')+'</b><br>'
+        + '다음 개방 비기: <b style="color:#c084fc">'+(nxtSk ? (nxtSk.ic+' '+nxtSk.nm+' ('+fmt(nxtSk.pt)+'pt)') : '👑 1,000,000pt 328단계 전 종극창조 비기 개방 완료!')+'</b><br>'
         + '최고 환생 기록: <b>'+(G.maxRbStg||0)+'관문</b> · 판정: <span style="color:#7dd3fc">'+rb.tag+'</span><br>'
         + '👻 환생 시 전생영혼 화력(본체 40%): <b style="color:'+(soulDropWarn?'#fb7185':'#4ade80')+'">'+fmt(nextSoul)+'</b>'
         + (soulDropWarn ? ' ⚠️(현재 '+fmt(G.soulAtk)+'보다 낮아짐 주의!)' : '')+'</div>'
@@ -3676,11 +3886,11 @@ function applyOfflineProgress(rawSec, sourceLabel){
   G.qi  += qiGain;
   G.gem += gemGain;
 
-  // 오프라인 장비 획득 (최대 300회 드랍 시뮬레이션으로 100등급 인벤토리·도감 자동 누적)
+  // 오프라인 장비 획득 (최대 300회 드랍 시뮬레이션으로 250등급 인벤토리·도감 자동 누적)
   const rawDrops = Math.floor(kills * 0.14) + bossKills;
   const simDrops = Math.min(300, rawDrops);
   const packMul  = simDrops > 0 ? Math.max(1, Math.floor(rawDrops / simDrops)) : 0;
-  const maxDrop  = Math.min(89, Math.floor((G.stg - 1) / 9));
+  const maxDrop  = Math.min(185, Math.floor(Math.pow(Math.max(0, G.stg - 1), 0.78) * 0.45));
   let totalEquipGained = 0;
   for(let i=0; i<simDrops; i++){
     const sl = SLOTS[Math.floor(Math.random() * SLOTS.length)];
