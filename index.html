@@ -360,8 +360,8 @@ function fmt(n){
   }
   const overIdx = uIdx - KR_UNITS.length; // 0부터 시작 (10^72 = overIdx 0)
   if(style === 'kr_myth'){
-    const mUnit = MYTH_UNITS_60[Math.min(MYTH_UNITS_60.length - 1, overIdx)];
-    return vStr + mUnit;
+    if(overIdx < MYTH_UNITS_60.length) return vStr + MYTH_UNITS_60[overIdx];
+    return vStr + '무한극' + idxToAlphaUnit(overIdx - MYTH_UNITS_60.length);
   }
   if(style === 'kr_step'){
     return vStr + '초월' + (overIdx + 1) + '단';
@@ -375,6 +375,125 @@ function fmtDec(n, dec){
   if(Math.abs(n) >= 10000) return fmt(n);
   return n.toFixed(dec !== undefined ? dec : 2);
 }
+
+/* =========================================================================
+   v27 초월 무한 재화 엔진 (1BE=10^296 및 IEEE-754 10^308 하드웨어 한계 완전 돌파!)
+   - 은자(gld, gldE) · 수련치(qi, qiE) · 연성횟수(alchCnt, alchCntE)가 BE ▶ BF ▶ BG ▶ BH ... ZZ ▶ AAA 무한 상승!
+   ========================================================================= */
+function normBig(m, e){
+  let mm = Number(m) || 0, ee = Math.floor(Number(e) || 0);
+  if(mm === Infinity) { mm = 1e255; ee += 53; }
+  if(!isFinite(mm) || mm <= 0) return {m:0, e:0};
+  while(mm >= 1e260){
+    const shift = Math.min(200, Math.max(1, Math.floor(Math.log10(mm)) - 250));
+    mm /= Math.pow(10, shift);
+    ee += shift;
+  }
+  while(ee > 0 && mm < 1e240){
+    const pull = Math.min(ee, 200, Math.max(1, 250 - Math.floor(Math.log10(mm))));
+    mm *= Math.pow(10, pull);
+    ee -= pull;
+  }
+  if(ee === 0 && mm < 1e15) mm = Math.floor(mm);
+  return {m:mm, e:ee};
+}
+function toBig(n){ return normBig(n, 0); }
+function toSci(x){
+  if(!x || !isFinite(x.m) || x.m <= 0) return {m:0, e:0};
+  const ex = Math.floor(Math.log10(x.m));
+  return {m: x.m / Math.pow(10, ex), e: (x.e || 0) + ex};
+}
+function log10Big(x){
+  const sc = toSci(x);
+  return sc.m <= 0 ? -Infinity : (Math.log10(sc.m) + sc.e);
+}
+function pow10Big(lg){
+  if(!isFinite(lg) || lg < 0) return {m:0, e:0};
+  if(lg < 250) return normBig(Math.pow(10, lg), 0);
+  const e = Math.floor(lg);
+  return normBig(Math.pow(10, lg - e), e);
+}
+function cmpBig(a, b){
+  const sa = toSci(a), sb = toSci(b);
+  if(sa.m <= 0 && sb.m <= 0) return 0;
+  if(sa.m <= 0) return -1;
+  if(sb.m <= 0) return 1;
+  if(sa.e !== sb.e) return sa.e > sb.e ? 1 : -1;
+  return Math.abs(sa.m - sb.m) < 1e-14 ? 0 : (sa.m > sb.m ? 1 : -1);
+}
+function addBig(a, b){
+  const sa = toSci(a), sb = toSci(b);
+  if(sa.m <= 0) return normBig(b ? b.m : 0, b ? b.e : 0);
+  if(sb.m <= 0) return normBig(a ? a.m : 0, a ? a.e : 0);
+  if(sa.e - sb.e > 17) return normBig(a.m, a.e);
+  if(sb.e - sa.e > 17) return normBig(b.m, b.e);
+  if(sa.e >= sb.e) return normBig(sa.m + sb.m * Math.pow(10, sb.e - sa.e), sa.e);
+  return normBig(sb.m + sa.m * Math.pow(10, sa.e - sb.e), sb.e);
+}
+function subBig(a, b){
+  if(cmpBig(a, b) <= 0) return {m:0, e:0};
+  const sa = toSci(a), sb = toSci(b);
+  if(sb.m <= 0 || sa.e - sb.e > 17) return normBig(a.m, a.e);
+  return normBig(Math.max(0, sa.m - sb.m * Math.pow(10, sb.e - sa.e)), sa.e);
+}
+function mulBig(a, b){
+  const sa = toSci(a), sb = toSci(b);
+  if(sa.m <= 0 || sb.m <= 0) return {m:0, e:0};
+  return normBig(sa.m * sb.m, sa.e + sb.e);
+}
+function divBig(a, b){
+  const sa = toSci(a), sb = toSci(b);
+  if(sa.m <= 0 || sb.m <= 0) return {m:0, e:0};
+  return normBig(sa.m / sb.m, sa.e - sb.e);
+}
+function floorBig(x){
+  const nb = normBig(x ? x.m : 0, x ? x.e : 0);
+  if(nb.e > 0) return nb;
+  return {m: Math.floor(nb.m), e: 0};
+}
+function fmtBig(m, e){
+  const nb = normBig(m, e);
+  if(nb.e <= 0) return fmt(nb.m);
+  const sc = toSci(nb);
+  let style = 'kr_alpha'; try{ if(G && G.numStyle) style = G.numStyle; }catch(err){}
+  if(style === 'alpha_all'){
+    const exp3 = Math.floor(sc.e / 3);
+    const v3 = sc.m * Math.pow(10, sc.e - exp3 * 3);
+    return fmtTrimVal(v3) + idxToAlphaUnit(exp3 - 1);
+  }
+  const uIdx = Math.floor(sc.e / 4);
+  const v = sc.m * Math.pow(10, sc.e - uIdx * 4);
+  const vStr = fmtTrimVal(v);
+  if(uIdx < KR_UNITS.length) return vStr + KR_UNITS[uIdx];
+  const overIdx = uIdx - KR_UNITS.length;
+  if(style === 'kr_myth'){
+    if(overIdx < MYTH_UNITS_60.length) return vStr + MYTH_UNITS_60[overIdx];
+    return vStr + '무한극' + idxToAlphaUnit(overIdx - MYTH_UNITS_60.length);
+  }
+  if(style === 'kr_step') return vStr + '초월' + (overIdx + 1) + '단';
+  return vStr + idxToAlphaUnit(overIdx);
+}
+function fmtBigObj(x){ return x ? fmtBig(x.m, x.e) : '0'; }
+function getGoldBig(){ return normBig(G.gld, G.gldE || 0); }
+function setGoldBig(b){ const n = normBig(b.m, b.e); G.gld = n.m; G.gldE = n.e; }
+function addGoldBig(b){ setGoldBig(addBig(getGoldBig(), b)); }
+function addGoldNum(n){ setGoldBig(addBig(getGoldBig(), toBig(n))); }
+function hasGoldBig(c){ return cmpBig(getGoldBig(), c) >= 0; }
+function hasGoldNum(c){ return cmpBig(getGoldBig(), toBig(c)) >= 0; }
+function subGoldBig(c){ setGoldBig(subBig(getGoldBig(), c)); }
+function subGoldNum(c){ setGoldBig(subBig(getGoldBig(), toBig(c))); }
+function fmtGold(){ return fmtBig(G.gld, G.gldE || 0); }
+
+function getQiBig(){ return normBig(G.qi, G.qiE || 0); }
+function setQiBig(b){ const n = normBig(b.m, b.e); G.qi = n.m; G.qiE = n.e; }
+function addQiBig(b){ setQiBig(addBig(getQiBig(), b)); }
+function addQiNum(n){ setQiBig(addBig(getQiBig(), toBig(n))); }
+function hasQiNum(c){ return cmpBig(getQiBig(), toBig(c)) >= 0; }
+function subQiNum(c){ setQiBig(subBig(getQiBig(), toBig(c))); }
+function fmtQi(){ return fmtBig(G.qi, G.qiE || 0); }
+
+function getAlchCntBig(){ return normBig(G.alchCnt || 0, G.alchCntE || 0); }
+function addAlchCntBig(b){ const n = addBig(getAlchCntBig(), b); G.alchCnt = n.m; G.alchCntE = n.e; }
 
 let toastTm = null;
 function toast(msg, durMs){
@@ -969,12 +1088,12 @@ function defState(){
     started:false, pendingSectChange:false,
     uid:'M'+Math.random().toString(36).slice(2,7).toUpperCase(),
     name:'손찬호', sect:'jegal',
-    gld:1000, gem:3000, qi:0,
+    gld:1000, gldE:0, gem:3000, qi:0, qiE:0,
     stg:1, maxStg:1, wave:0, autoStg:true, autoSk:true, worldMode:'fusion',
     rlm:0, rlmVer:100, tower:1,
     rebirth:0, rbCnt:0, maxRbStg:0,
     soulAtk:0, soulSect:'jegal', soulRlm:0,
-    alchCnt:0, pulls:0, usedCoupons:[], dngCd:{gld:0,gem:0}, friends:[],
+    alchCnt:0, alchCntE:0, pulls:0, usedCoupons:[], dngCd:{gld:0,gem:0}, friends:[],
     upg:{atk:1, hp:1, def:1, crR:0, crD:0, spd:0, prc:0},
     sk:[1,1,0,0], bst:[0,0,0,0,0], fAlly:[0,0,0,0,0],
     cosOwn:{c0:1}, eqCos:'c0', visCos:'c0', heroVisMode:'origin', showCompanions:false, numStyle:'kr_alpha', diffMode:0,
@@ -992,15 +1111,25 @@ function sanitizeLoadedState(d){
   next.upg = Object.assign(base.upg, (d && d.upg) || {});
   const ms = Math.max(1, Number(next.maxStg) || Number(next.stg) || 1);
   if(d && d.started){
-    if(d.gld === null || typeof next.gld !== 'number' || !isFinite(next.gld) || next.gld >= 1e295){
-      next.gld = safeFin(stageGold(ms) * 1500, 1e280);
+    if(d.gld === null || typeof next.gld !== 'number' || isNaN(next.gld)){
+      const fbG = mulBig(stageGoldBig(ms), toBig(1500));
+      next.gld = fbG.m; next.gldE = fbG.e;
+    }else{
+      const ng = normBig(next.gld, next.gldE || 0);
+      next.gld = ng.m; next.gldE = ng.e;
     }
-    if(d.gem === null || typeof next.gem !== 'number' || !isFinite(next.gem) || next.gem >= 1e200){
+    if(d.gem === null || typeof next.gem !== 'number' || !isFinite(next.gem) || next.gem >= 1e250){
       next.gem = Math.max(50000000000, (Number(next.rebirth)||1000) * 1000000);
     }
-    if(d.qi === null || typeof next.qi !== 'number' || !isFinite(next.qi) || next.qi >= 1e295){
-      next.qi = safeFin(stageQi(ms) * 1500, 1e280);
+    if(d.qi === null || typeof next.qi !== 'number' || isNaN(next.qi)){
+      const fbQ = mulBig(stageQiBig(ms), toBig(1500));
+      next.qi = fbQ.m; next.qiE = fbQ.e;
+    }else{
+      const nq = normBig(next.qi, next.qiE || 0);
+      next.qi = nq.m; next.qiE = nq.e;
     }
+    const na = normBig(next.alchCnt || 0, next.alchCntE || 0);
+    next.alchCnt = na.m; next.alchCntE = na.e;
     if(d.soulAtk === null || typeof next.soulAtk !== 'number' || !isFinite(next.soulAtk)){
       next.soulAtk = 0;
     }
@@ -1177,7 +1306,7 @@ function calcRlmPow(r){
   return Math.pow(1.102, 99) * Math.pow(1.115, 200) * Math.pow(1.092, r - 299);
 }
 /* 초고관문(3,000~100,000관문+) Infinity(10^308) 오버플로우 및 NaN 원천 차단 엔진 */
-const SAFE_MAX_VAL = 1e296;
+const SAFE_MAX_VAL = 1e305;
 function safeFin(v, fallback){
   if(typeof v !== 'number' || isNaN(v)) return fallback !== undefined ? fallback : 0;
   if(!isFinite(v)) return v > 0 ? SAFE_MAX_VAL : 0;
@@ -1194,27 +1323,48 @@ const DIFF_MODES = [
   {nm:'👑종극', hpMul:1e35, atkMul:1e16, rwMul:600, col:'#fef08a', bd:'#eab308'}
 ];
 function getDiffCfg(){ try{ return DIFF_MODES[(G && G.diffMode) || 0] || DIFF_MODES[0]; }catch(e){ return DIFF_MODES[0]; } }
-function effStageExp(stg){
+function rawStageExpUncapped(stg){
   const s = Math.max(0, (Number(stg)||1) - 1);
   if(s <= 500) return s;
-  // 500관문 이후 차원 결계 강화: 이전보다 훨씬 묵직하고 도전적인 적 성장세 유지 (동시에 10^295 안전 상한 보장!)
   const riftWall = Math.floor(s / 250) * 14;
-  return Math.min(2580, 500 + Math.pow(s - 500, 0.78) * 3.9 + riftWall);
+  return 500 + Math.pow(s - 500, 0.78) * 3.9 + riftWall;
+}
+function effStageExp(stg){
+  return Math.min(2580, rawStageExpUncapped(stg));
 }
 function safeExpCost(base, mul, lv, knee){
   const k = knee || 450;
   const l = Math.max(0, Number(lv)||0);
   const eff = l <= k ? l : (k + Math.pow(l - k, 0.68) * 5.2);
   const raw = base * Math.pow(mul, eff);
-  return (!isFinite(raw) || raw > 1e290) ? 1e290 : Math.max(1, Math.floor(raw));
+  return (!isFinite(raw) || raw > 1e298) ? 1e298 : Math.max(1, Math.floor(raw));
+}
+function expCostBig(base, mul, lv, knee){
+  const k = knee || 450;
+  const l = Math.max(0, Number(lv)||0);
+  const eff = l <= k ? l : (k + Math.pow(l - k, 0.68) * 5.2);
+  const lg = Math.log10(Math.max(1, base)) + eff * Math.log10(mul);
+  return floorBig(pow10Big(lg));
 }
 function stageGold(stg){
   const e = effStageExp(stg);
   return safeFin(Math.floor(34 * Math.pow(1.245, e) * (1 + stg * 0.13)), SAFE_MAX_VAL);
 }
+function stageGoldBig(stg){
+  const s = Math.max(1, Number(stg)||1);
+  const e = rawStageExpUncapped(s);
+  const lg = Math.log10(34 * (1 + s * 0.13)) + e * Math.log10(1.245);
+  return floorBig(pow10Big(lg));
+}
 function stageQi(stg){
   const e = effStageExp(stg);
   return safeFin(Math.floor(11 * Math.pow(1.188, e) * (1 + stg * 0.12)), SAFE_MAX_VAL);
+}
+function stageQiBig(stg){
+  const s = Math.max(1, Number(stg)||1);
+  const e = rawStageExpUncapped(s);
+  const lg = Math.log10(11 * (1 + s * 0.12)) + e * Math.log10(1.188);
+  return floorBig(pow10Big(lg));
 }
 function stageGemUnit(stg, isBoss){
   const s = Math.max(1, Number(stg)||1);
@@ -1689,14 +1839,14 @@ function onEnemyKilled(){
   const dfRw = getDiffCfg().rwMul;
   const mult = (B.isBoss ? 5.5 : 1.0) * farmMul * dfRw;
 
-  const gGain = Math.max(1, Math.floor(stageGold(G.stg) * mult * S.ecoMul));
-  const qGain = Math.max(1, Math.floor(stageQi(G.stg) * mult * S.qiMul));
+  const gGainBig = floorBig(mulBig(stageGoldBig(G.stg), toBig(mult * S.ecoMul)));
+  const qGainBig = floorBig(mulBig(stageQiBig(G.stg),   toBig(mult * S.qiMul)));
   const gemChance = B.isBoss ? 1.0 : Math.min(0.44, 0.34 * farmMul);
   if(Math.random() < gemChance){
     const mGain = Math.max(2, Math.floor(stageGemUnit(G.stg, B.isBoss) * farmMul * Math.sqrt(dfRw) * S.gemMul));
     G.gem = safeAdd(G.gem, mGain);
   }
-  G.gld = safeAdd(G.gld, gGain); G.qi = safeAdd(G.qi, qGain);
+  addGoldBig(gGainBig); addQiBig(qGainBig);
 
   const dropChance = B.isBoss ? 1.0 : Math.min(0.195, 0.15 * farmMul);
   if(Math.random() < dropChance){
@@ -2572,57 +2722,60 @@ function pullEquipAllIn(mode){
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
+function slotEnhCostBig(lv){ return expCostBig(250, 1.28, lv, 650); }
 function slotEnhCost(lv){ return safeExpCost(250, 1.28, lv, 650); }
 
 function countAffordableSlotEnh(sid){
-  let lv = G.slotEnh[sid] || 0, g = G.gld, cnt = 0;
+  let lv = G.slotEnh[sid] || 0, gB = getGoldBig(), cnt = 0;
   while(cnt < 25000){
-    const c = slotEnhCost(lv);
-    if(g < c) break;
-    g -= c; lv++; cnt++;
+    const cB = slotEnhCostBig(lv);
+    if(cmpBig(gB, cB) < 0) break;
+    gB = subBig(gB, cB); lv++; cnt++;
   }
   return {cnt, targetLv:lv};
 }
 
 function enhSlot(sid){
   const lv = G.slotEnh[sid] || 0;
-  const cost = slotEnhCost(lv);
-  if(G.gld < cost){ toast('💰 은자가 부족합니다!'); return; }
-  G.gld -= cost; G.slotEnh[sid] = lv + 1;
+  const cB = slotEnhCostBig(lv);
+  if(!hasGoldBig(cB)){ toast('💰 은자가 부족합니다!'); return; }
+  subGoldBig(cB); G.slotEnh[sid] = lv + 1;
   B.hMax = calcStats().hp;
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
 /* 전재산(모든 은자) 원클릭 일괄 슬롯강화 — 무기·갑옷·투구·신발·반지·옥패(액세서리) 모두 한 방에 강화! */
 function enhSlotMax(sid){
-  let lv = G.slotEnh[sid] || 0, cnt = 0, spent = 0;
+  let lv = G.slotEnh[sid] || 0, cnt = 0, gB = getGoldBig(), spentB = {m:0, e:0};
   while(cnt < 25000){
-    const c = slotEnhCost(lv);
-    if(G.gld < c) break;
-    G.gld -= c; spent += c; lv++; cnt++;
+    const cB = slotEnhCostBig(lv);
+    if(cmpBig(gB, cB) < 0) break;
+    gB = subBig(gB, cB); spentB = addBig(spentB, cB); lv++; cnt++;
   }
   if(cnt <= 0){ toast('💰 은자가 부족합니다!'); return; }
+  setGoldBig(gB);
   G.slotEnh[sid] = lv;
   B.hMax = calcStats().hp;
   const sl = SLOTS.find(x=>x.id===sid);
-  toast('⚡ ['+sl.nm+'] 은자 '+fmt(spent)+' 소모 ▶ 한 방에 +'+cnt+'강 달성! (슬롯 +'+lv+')');
+  toast('⚡ ['+sl.nm+'] 은자 '+fmtBigObj(spentB)+' 소모 ▶ 한 방에 +'+cnt+'강 달성! (슬롯 +'+lv+')');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
 function enhAllSlotsEven(){
-  let cnt = 0, guard = 0;
+  let cnt = 0, guard = 0, gB = getGoldBig();
   while(guard++ < 25000){
-    let bestId = null, bestC = Infinity;
+    let bestId = null, bestCB = null;
     SLOTS.forEach(s => {
-      const c = slotEnhCost(G.slotEnh[s.id]||0);
-      if(c < bestC){ bestC = c; bestId = s.id; }
+      const cB = slotEnhCostBig(G.slotEnh[s.id]||0);
+      if(!bestCB || cmpBig(cB, bestCB) < 0){ bestCB = cB; bestId = s.id; }
     });
-    if(!bestId || G.gld < bestC) break;
-    G.gld -= bestC;
+    if(!bestId || cmpBig(gB, bestCB) < 0) break;
+    gB = subBig(gB, bestCB);
     G.slotEnh[bestId] = (G.slotEnh[bestId]||0) + 1;
     cnt++;
   }
   if(cnt <= 0){ toast('💰 은자가 부족합니다!'); return; }
+  setGoldBig(gB);
   B.hMax = calcStats().hp;
   toast('🔥 6부위 전체 은자 일괄 소모 ▶ 총 +'+cnt+'회 균등 슬롯강화 완료!');
   saveGame(); updateHeaderUI(); renderPanel();
@@ -2639,6 +2792,7 @@ const TRAIN_DEFS = [
   {k:'prc', nm:'🗡️ 호신강기 관통',max:99999, base:95,  mul:1.170, desc:(v,S)=>'방어 관통 +'+fmtDec(v*1.6,1)+'% (총 '+fmt(Math.round(S.prc*100))+'%)'}
 ];
 function upgCost(def, lv){ return safeExpCost(def.base, def.mul, lv, 600); }
+function upgCostBig(def, lv){ return expCostBig(def.base, def.mul, lv, 600); }
 
 function buyTrain(key){
   const def = TRAIN_DEFS.find(d=>d.k===key);
@@ -2646,33 +2800,35 @@ function buyTrain(key){
   let lv = G.upg[key] || 0;
   if(lv >= def.max){ toast('이미 최고 경지에 도달한 수련입니다!'); return; }
   const target = buyMul === 0 ? 500 : buyMul;
-  let bought = 0;
+  let bought = 0, gB = getGoldBig();
   while(bought < target && lv < def.max){
-    const c = upgCost(def, lv);
-    if(G.gld < c) break;
-    G.gld -= c; lv++; bought++;
+    const cB = upgCostBig(def, lv);
+    if(cmpBig(gB, cB) < 0) break;
+    gB = subBig(gB, cB); lv++; bought++;
   }
   if(bought === 0){ toast('💰 은자가 부족합니다!'); return; }
+  setGoldBig(gB);
   G.upg[key] = lv;
   const S = calcStats(); B.hMax = S.hp;
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
 function buyAllTrainEven(){
-  let bought = 0, guard = 0;
+  let bought = 0, guard = 0, gB = getGoldBig();
   while(guard++ < 25000){
-    let best = null, bestC = Infinity;
+    let best = null, bestCB = null;
     TRAIN_DEFS.forEach(d=>{
       const lv = G.upg[d.k] || 0;
       if(lv < d.max){
-        const c = upgCost(d, lv);
-        if(c < bestC){ bestC = c; best = d; }
+        const cB = upgCostBig(d, lv);
+        if(!bestCB || cmpBig(cB, bestCB) < 0){ bestCB = cB; best = d; }
       }
     });
-    if(!best || G.gld < bestC) break;
-    G.gld -= bestC; G.upg[best.k] = (G.upg[best.k]||0) + 1; bought++;
+    if(!best || cmpBig(gB, bestCB) < 0) break;
+    gB = subBig(gB, bestCB); G.upg[best.k] = (G.upg[best.k]||0) + 1; bought++;
   }
   if(bought === 0){ toast('💰 은자가 부족합니다!'); return; }
+  setGoldBig(gB);
   B.hMax = calcStats().hp;
   toast('⚡ 전 수련 항목 총 +'+bought+'회 균등 강화 완료!');
   saveGame(); updateHeaderUI(); renderPanel();
@@ -2681,32 +2837,33 @@ function buyAllTrainEven(){
 function tryBreakRealm(){
   if(G.rlm >= REALMS.length - 1){ toast('이미 1,000경지 [천겁종극 유일절대신 극진] 최종 정점에 도달했습니다!'); return; }
   const req = realmReq(G.rlm);
-  if(G.qi < req){ toast('☯ 수련치가 부족합니다!'); return; }
-  G.qi -= req; G.rlm++; rlPvIdx = G.rlm;
+  if(!hasQiNum(req)){ toast('☯ 수련치가 부족합니다!'); return; }
+  subQiNum(req); G.rlm++; rlPvIdx = G.rlm;
   B.pillarTm = 1.3; B.hHp = calcStats().hp;
   toast('🐉 제 '+(G.rlm+1)+'경 ['+REALMS[G.rlm]+'] 돌파! 신위가 상승합니다!');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
 function countAffordableRealms(){
-  let r = G.rlm, q = G.qi, cnt = 0;
+  let r = G.rlm, qB = getQiBig(), cnt = 0;
   while(r < REALMS.length - 1){
-    const req = realmReq(r);
-    if(q < req) break;
-    q -= req; r++; cnt++;
+    const reqB = toBig(realmReq(r));
+    if(cmpBig(qB, reqB) < 0) break;
+    qB = subBig(qB, reqB); r++; cnt++;
   }
   return cnt;
 }
 
 function tryBreakRealmAll(){
   if(G.rlm >= REALMS.length - 1){ toast('이미 1,000경지 [천겁종극 유일절대신 극진] 최종 정점에 도달했습니다!'); return; }
-  let cnt = 0;
+  let cnt = 0, qB = getQiBig();
   while(G.rlm < REALMS.length - 1){
-    const req = realmReq(G.rlm);
-    if(G.qi < req) break;
-    G.qi -= req; G.rlm++; cnt++;
+    const reqB = toBig(realmReq(G.rlm));
+    if(cmpBig(qB, reqB) < 0) break;
+    qB = subBig(qB, reqB); G.rlm++; cnt++;
   }
   if(cnt <= 0){ toast('☯ 수련치가 부족합니다!'); return; }
+  setQiBig(qB);
   rlPvIdx = G.rlm;
   B.pillarTm = 1.5; B.hHp = calcStats().hp;
   toast('🐉 연속 돌파 성공! (+'+cnt+'단계 ▶ 제 '+(G.rlm+1)+'경 '+REALMS[G.rlm]+')');
@@ -2740,8 +2897,8 @@ function executeRebirth(reselectSect){
   G.gem += rb.gems;
 
   G.stg = 1; G.wave = 0; G.rlm = 0; B.farmStacks = 0;
-  G.gld = 1000 + G.rebirth * 180;
-  G.qi = 0;
+  setGoldBig(toBig(1000 + G.rebirth * 180));
+  setQiBig({m:0, e:0});
   G.upg = {atk:1, hp:1, def:1, crR:G.upg.crR||0, crD:0, spd:0, prc:0};
   spawnEnemy(false);
   B.hHp = calcStats().hp;
@@ -2759,27 +2916,34 @@ function executeRebirth(reselectSect){
 }
 
 /* 비경 · 천기전당 · 심마탑 · 천기연성 · 오대영수 (9번 패치: 모든 영석 획득 2배!) */
-function calcGemExchangeRate100(S){
+function calcGemExchangeRate100Big(S){
   const st = S || calcStats();
-  return safeFin(Math.max(2500, Math.floor(stageGold(G.maxStg) * 65 * st.ecoMul)), SAFE_MAX_VAL);
+  const rawB = floorBig(mulBig(stageGoldBig(G.maxStg), toBig(65 * st.ecoMul)));
+  return cmpBig(rawB, {m:2500, e:0}) < 0 ? {m:2500, e:0} : rawB;
+}
+function calcGemExchangeRate100(S){
+  const rb = calcGemExchangeRate100Big(S);
+  return rb.e > 0 ? SAFE_MAX_VAL : safeFin(rb.m, SAFE_MAX_VAL);
 }
 function exchangeGemToGold(gems){
   if(G.gem < gems){ toast('💎 영석이 부족합니다!'); return; }
-  const ratePer100 = calcGemExchangeRate100();
-  const gain = safeFin(Math.max(1, Math.floor(ratePer100 * (gems / 100))), SAFE_MAX_VAL);
+  const rateB = calcGemExchangeRate100Big();
+  let gainB = floorBig(mulBig(rateB, toBig(gems / 100)));
+  if(cmpBig(gainB, {m:1, e:0}) < 0) gainB = {m:1, e:0};
   G.gem = Math.max(0, safeFin(G.gem, 0) - gems);
-  G.gld = safeAdd(G.gld, gain);
-  toast('💱 영석 '+fmt(gems)+'개 ▶ 은자 +'+fmt(gain)+' 환전 완료!');
+  addGoldBig(gainB);
+  toast('💱 영석 '+fmt(gems)+'개 ▶ 은자 +'+fmtBigObj(gainB)+' 환전 완료!');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 function exchangeAllGemToGold(){
   const allGems = Math.floor(safeFin(G.gem, 0));
   if(allGems <= 0){ toast('💎 환전할 영석(다이아)이 없습니다!'); return; }
-  const ratePer100 = calcGemExchangeRate100();
-  const gain = safeFin(Math.max(1, Math.floor(ratePer100 * (allGems / 100))), SAFE_MAX_VAL);
+  const rateB = calcGemExchangeRate100Big();
+  let gainB = floorBig(mulBig(rateB, toBig(allGems / 100)));
+  if(cmpBig(gainB, {m:1, e:0}) < 0) gainB = {m:1, e:0};
   G.gem = 0;
-  G.gld = safeAdd(G.gld, gain);
-  toast('💱 보유 다야 전액 환전 완료! (💎'+fmt(allGems)+' ▶ 💰+'+fmt(gain)+')');
+  addGoldBig(gainB);
+  toast('💱 보유 다야 전액 환전 완료! (💎'+fmt(allGems)+' ▶ 💰+'+fmtBigObj(gainB)+')');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
@@ -2790,11 +2954,11 @@ function raidResourceDungeon(type){
   G.dngCd[type] = now + 30000;
   const S = calcStats();
   if(type === 'gld'){
-    const gain = Math.floor(stageGold(G.maxStg) * 65 * S.ecoMul);
-    G.gld += gain; toast('💰 황금전장 소탕 완료! 은자 +'+fmt(gain));
+    const gainB = floorBig(mulBig(stageGoldBig(G.maxStg), toBig(65 * S.ecoMul)));
+    addGoldBig(gainB); toast('💰 황금전장 소탕 완료! 은자 +'+fmtBigObj(gainB));
   }else{
-    const gain = Math.floor((80 + stageGemUnit(G.maxStg, true) * 5.5) * S.gemMul);
-    G.gem += gain; toast('💎 영석광맥 채굴 완료! 영석 +'+fmt(gain));
+    const gain = safeFin(Math.floor((80 + stageGemUnit(G.maxStg, true) * 5.5) * S.gemMul), 1e180);
+    G.gem = safeAdd(G.gem, gain); toast('💎 영석광맥 채굴 완료! 영석 +'+fmt(gain));
   }
   saveGame(); updateHeaderUI(); updateDungeonCdUI();
 }
@@ -2878,66 +3042,83 @@ function challengeMindTowerAll(){
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
+function alchemyCostBigAt(cnt){
+  const step = (G.alchCntE && G.alchCntE > 0) ? 80 : Math.min(80, Math.max(0, Number(cnt)||0));
+  const rawB = floorBig(mulBig(stageGoldBig(G.maxStg), toBig(18 * Math.pow(1.08, step))));
+  return cmpBig(rawB, {m:100, e:0}) < 0 ? {m:100, e:0} : rawB;
+}
 function alchemyCostAt(cnt){
-  return safeFin(Math.max(100, Math.floor(stageGold(G.maxStg) * 18 * Math.pow(1.08, Math.min(80, cnt||0)))), SAFE_MAX_VAL);
+  const cb = alchemyCostBigAt(cnt);
+  return cb.e > 0 ? SAFE_MAX_VAL : safeFin(cb.m, SAFE_MAX_VAL);
 }
 function calcAlchemyAllPlan(){
-  let rem = safeFin(G.gld, 0);
-  let cnt = Math.max(0, G.alchCnt || 0);
-  const firstCost = alchemyCostAt(cnt);
-  if(rem < firstCost || firstCost <= 0) return {bought: 0, bonusFrac: 0, remGld: rem};
-  let bought = 0;
-  // 0~79회 구간은 최대 80회만 단계별 차감
+  let remB = getGoldBig();
+  let isHighCnt = (G.alchCntE || 0) > 0 || (G.alchCnt || 0) >= 80;
+  let cnt = isHighCnt ? 80 : Math.max(0, Math.floor(G.alchCnt || 0));
+  const firstCB = alchemyCostBigAt(cnt);
+  if(cmpBig(remB, firstCB) < 0) return {bought:0, boughtBig:{m:0,e:0}, bonusFrac:0};
+  let boughtB = {m:0, e:0};
   while(cnt < 80){
-    const c = alchemyCostAt(cnt);
-    if(rem < c) break;
-    rem -= c;
+    const cB = alchemyCostBigAt(cnt);
+    if(cmpBig(remB, cB) < 0) break;
+    remB = subBig(remB, cB);
     cnt++;
-    bought++;
+    boughtB = addBig(boughtB, {m:1, e:0});
   }
-  // 80회 이후 고정 단가 구간은 O(1) 즉시 나눗셈으로 수경~무한대 은자도 0.0001초 만에 전액 올인!
   if(cnt >= 80){
-    const unitC = alchemyCostAt(80);
-    if(unitC > 0 && rem >= unitC){
-      const bulk = safeFin(Math.floor(rem / unitC), 1e280);
-      if(bulk > 0){
-        bought = safeAdd(bought, bulk);
-        rem = (rem / unitC >= 1e14) ? 0 : Math.max(0, rem - bulk * unitC);
+    const unitCB = alchemyCostBigAt(80);
+    if(cmpBig(remB, unitCB) >= 0){
+      const ratioB = divBig(remB, unitCB);
+      const bulkB  = floorBig(ratioB);
+      if(cmpBig(bulkB, {m:1, e:0}) >= 0){
+        boughtB = addBig(boughtB, bulkB);
+        remB = subBig(remB, mulBig(bulkB, unitCB));
       }
     }
   }
-  const nextC = alchemyCostAt(Math.min(80, cnt));
-  const bonusFrac = (rem > 0 && nextC > 0) ? Math.min(0.9999, Math.max(0, rem / nextC)) : 0;
-  return {bought, bonusFrac, remGld: 0};
+  const nextCB = alchemyCostBigAt(Math.min(80, cnt));
+  let bonusFrac = 0;
+  if(remB.m > 0 && nextCB.m > 0){
+    const fr = divBig(remB, nextCB);
+    if(fr.e <= 0) bonusFrac = Math.min(0.9999, Math.max(0, fr.m));
+  }
+  const boughtNum = boughtB.e > 0 ? SAFE_MAX_VAL : boughtB.m;
+  return {bought: boughtNum, boughtBig: boughtB, bonusFrac};
 }
 function runAlchemy(){
-  const cost = alchemyCostAt(G.alchCnt || 0);
-  if(G.gld < cost){ toast('💰 은자가 부족합니다!'); return; }
-  G.gld = Math.max(0, G.gld - cost);
-  G.alchCnt = safeAdd(G.alchCnt || 0, 1);
+  const cB = alchemyCostBigAt(G.alchCnt || 0);
+  if(!hasGoldBig(cB)){ toast('💰 은자가 부족합니다!'); return; }
+  subGoldBig(cB);
+  addAlchCntBig({m:1, e:0});
   const S = calcStats();
-  const gemG = safeFin(Math.floor((50 + stageGemUnit(G.maxStg, true) * 3.2) * S.gemMul), 1e45);
-  const qiG  = safeFin(Math.floor(stageQi(G.maxStg) * 38 * S.qiMul), SAFE_MAX_VAL);
+  const gemG = safeFin(Math.floor((50 + stageGemUnit(G.maxStg, true) * 3.2) * S.gemMul), 1e120);
+  const qiGB = floorBig(mulBig(stageQiBig(G.maxStg), toBig(38 * S.qiMul)));
   G.gem = safeAdd(G.gem, gemG);
-  G.qi  = safeAdd(G.qi, qiG);
-  toast('⚗️ 천기연성 대성공! 💎+'+fmt(gemG)+' · ☯+'+fmt(qiG));
+  addQiBig(qiGB);
+  toast('⚗️ 천기연성 대성공! 💎+'+fmt(gemG)+' · ☯+'+fmtBigObj(qiGB));
   saveGame(); updateHeaderUI(); renderPanel();
 }
 function runAlchemyAll(){
   const plan = calcAlchemyAllPlan();
-  if(plan.bought <= 0){ toast('💰 은자가 부족합니다! (1회 연성 비용: 💰'+fmt(alchemyCostAt(G.alchCnt||0))+')'); return; }
-  G.gld = plan.remGld;
-  G.alchCnt = safeAdd(G.alchCnt || 0, plan.bought);
+  if(cmpBig(plan.boughtBig, {m:1, e:0}) < 0){
+    toast('💰 은자가 부족합니다! (1회 연성 비용: 💰'+fmtBigObj(alchemyCostBigAt(G.alchCnt||0))+')');
+    return;
+  }
+  setGoldBig({m:0, e:0});
+  addAlchCntBig(plan.boughtBig);
   const S = calcStats();
-  const unitGem = safeFin((50 + stageGemUnit(G.maxStg, true) * 3.2) * S.gemMul, 1e42);
-  const unitQi  = safeFin(stageQi(G.maxStg) * 38 * S.qiMul, SAFE_MAX_VAL);
-  const totalMult = safeAdd(plan.bought, plan.bonusFrac || 0);
-  const effGemMult = totalMult <= 50000 ? totalMult : (50000 * Math.pow(totalMult / 50000, 0.55));
-  const totalGem = safeFin(Math.max(1, Math.floor(unitGem * effGemMult)), 1e52);
-  const totalQi  = safeFin(Math.max(1, Math.floor(unitQi * totalMult)), SAFE_MAX_VAL);
+  const unitGem = safeFin((50 + stageGemUnit(G.maxStg, true) * 3.2) * S.gemMul, 1e80);
+  const unitQiB = mulBig(stageQiBig(G.maxStg), toBig(38 * S.qiMul));
+  const totalMultB = addBig(plan.boughtBig, toBig(plan.bonusFrac || 0));
+  const lgCnt = log10Big(totalMultB);
+  const lg50k = Math.log10(50000);
+  const lgEffGem = lgCnt <= lg50k ? lgCnt : (lg50k + (lgCnt - lg50k) * 0.55);
+  const totalGem = safeFin(Math.max(1, Math.floor(unitGem * Math.pow(10, Math.min(200, lgEffGem)))), 1e180);
+  let totalQiB = floorBig(mulBig(unitQiB, totalMultB));
+  if(cmpBig(totalQiB, {m:1, e:0}) < 0) totalQiB = {m:1, e:0};
   G.gem = safeAdd(G.gem, totalGem);
-  G.qi  = safeAdd(G.qi, totalQi);
-  toast('⚗️ 보유 은자 전액 올인 연성 완료! (+'+fmt(plan.bought)+'회 ▶ 💎+'+fmt(totalGem)+' · ☯+'+fmt(totalQi)+')');
+  addQiBig(totalQiB);
+  toast('⚗️ 보유 은자 전액 올인 연성 완료! (+'+fmtBigObj(plan.boughtBig)+'회 ▶ 💎+'+fmt(totalGem)+' · ☯+'+fmtBigObj(totalQiB)+')');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
@@ -3131,9 +3312,9 @@ function updateHeaderUI(){
   document.getElementById('uiHeroBadge').textContent = heroTitle();
   document.getElementById('uiRealmBadge').textContent = (G.rlm+1) + '경·' + REALMS[G.rlm];
   document.getElementById('uiCp').textContent = '⚔ ' + fmt(S.cp);
-  document.getElementById('uiGld').textContent = fmt(G.gld);
+  document.getElementById('uiGld').textContent = fmtGold();
   document.getElementById('uiGem').textContent = fmt(G.gem);
-  document.getElementById('uiQi').textContent  = fmt(G.qi);
+  document.getElementById('uiQi').textContent  = fmtQi();
 
   const chIdx = Math.floor((G.stg - 1) / 10);
   const chNm  = CHAPTERS[chIdx % CHAPTERS.length];
@@ -3237,11 +3418,11 @@ function renderPanel(){
       TRAIN_DEFS.forEach(d=>{
         const lv = G.upg[d.k] || 0;
         const isMax = lv >= d.max;
-        const cost = upgCost(d, lv);
+        const costB = upgCostBig(d, lv);
         h += '<div class="card"><div class="urow"><div class="uinfo">'
           + '<div class="uname">'+d.nm+' <span class="ulv">Lv.'+lv+'</span></div>'
           + '<div class="ustat">'+d.desc(lv, S)+'</div></div>'
-          + '<button class="ubtn" '+(isMax?'disabled':'')+' onclick="buyTrain(\''+d.k+'\')">'+(isMax ? 'MAX' : ('강화<br>💰'+fmt(cost)))+'</button>'
+          + '<button class="ubtn" '+(isMax?'disabled':'')+' onclick="buyTrain(\''+d.k+'\')">'+(isMax ? 'MAX' : ('강화<br>💰'+fmtBigObj(costB)))+'</button>'
           + '</div></div>';
       });
     }
@@ -3256,9 +3437,10 @@ function renderPanel(){
         + '<button class="wide-btn" style="margin:0" onclick="upgAllSkillsEven()">⚡ 4대 비기 균등 올인강화</button>'
         + '<button class="wide-btn" style="margin:0;background:linear-gradient(180deg,#0f766e,#115e59);border-color:#2dd4bf" onclick="upgAllSkillsMaxSeq()">🔥 1~4초식 일괄 최대강화</button>'
         + '</div>';
+      const effQiBudget = (G.qiE && G.qiE > 0) ? 1e304 : G.qi;
       for(let i=0; i<4; i++){
         const lv = G.sk[i] || 0;
-        const bulk = calcSkBulk(i, skBuyMul, G.qi);
+        const bulk = calcSkBulk(i, skBuyMul, effQiBudget);
         const showCnt = bulk.bought > 0 ? bulk.bought : 1;
         const showCost = bulk.bought > 0 ? bulk.totalCost : bulk.nextCost;
         const dmgPct = Math.floor(SK_BASE_MUL[i] * (1 + Math.max(0,lv-1)*0.22) * S.skDmg * 100);
@@ -3313,7 +3495,7 @@ function renderPanel(){
       const curSl = SLOTS.find(x=>x.id===selEqSlot);
       const eqIdx = G.eq[selEqSlot];
       const enhLv = G.slotEnh[selEqSlot] || 0;
-      const enhCost = slotEnhCost(enhLv);
+      const enhCostB = slotEnhCostBig(enhLv);
       const maxEnhInfo = countAffordableSlotEnh(selEqSlot);
       const enhMul = 1 + enhLv * 0.08;
       const det = calcSlotDetail(selEqSlot, eqIdx, enhLv);
@@ -3325,7 +3507,7 @@ function renderPanel(){
         + '<div class="ustat" style="background:#0a1222;border:1px solid #1e3358;border-radius:7px;padding:4px 7px;margin-top:4px">📊 '+getSlotNowNextText(selEqSlot)+'</div>'
         + '</div>'
         + '<div style="display:grid;grid-template-columns:1fr 1.35fr 1.15fr;gap:5px;margin-top:6px">'
-        + '<button class="ubtn" style="min-width:0;padding:5px 4px" onclick="enhSlot(\''+selEqSlot+'\')">슬롯강화<br>💰'+fmt(enhCost)+'</button>'
+        + '<button class="ubtn" style="min-width:0;padding:5px 4px" onclick="enhSlot(\''+selEqSlot+'\')">슬롯강화<br>💰'+fmtBigObj(enhCostB)+'</button>'
         + '<button class="ubtn" style="min-width:0;padding:5px 4px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border-color:#6ee7b7" '+(maxEnhInfo.cnt<=0?'disabled':'')+' onclick="enhSlotMax(\''+selEqSlot+'\')">⚡ 이 부위 전재산 강화<br>'+(maxEnhInfo.cnt>0?('+'+maxEnhInfo.cnt+'강 즉시 (→+'+maxEnhInfo.targetLv+')'):'💰 은자 부족')+'</button>'
         + '<button class="ubtn" style="min-width:0;padding:5px 4px;background:linear-gradient(135deg,#b45309,#f59e0b);color:#0f172a;border-color:#fde68a" onclick="enhAllSlotsEven()">🔥 6부위 균등<br>은자 일괄강화</button>'
         + '</div>'
@@ -3520,17 +3702,17 @@ function renderPanel(){
     }
 
     else if(curTab === 'dungeon'){
-      const rate100 = calcGemExchangeRate100(S);
+      const rate100B = calcGemExchangeRate100Big(S);
       const curAllGem = Math.floor(safeFin(G.gem, 0));
-      const allExGain = curAllGem > 0 ? safeFin(Math.max(1, Math.floor(rate100 * (curAllGem / 100))), SAFE_MAX_VAL) : 0;
-      const gain10k   = safeFin(rate100 * 100, SAFE_MAX_VAL);
+      const allExGainB = curAllGem > 0 ? floorBig(mulBig(rate100B, toBig(curAllGem / 100))) : {m:0, e:0};
+      const gain10kB   = floorBig(mulBig(rate100B, {m:100, e:0}));
       h += '<div class="card" style="border-color:#eab308">'
         + '<div class="sec-hd"><span class="sec-ti">💱 천기전당 (영석 ▶ 은자 환전소)</span><span class="ulv">최고 '+G.maxStg+'관문 시세</span></div>'
-        + '<div class="udesc">💎100 당 💰<b style="color:#fde047">'+fmt(rate100)+'</b> 즉시 환전</div>'
+        + '<div class="udesc">💎100 당 💰<b style="color:#fde047">'+fmtBigObj(rate100B)+'</b> 즉시 환전</div>'
         + '<div style="display:grid;grid-template-columns:1fr 1.45fr;gap:6px;margin-top:7px">'
-        + '<button class="ubtn" '+(curAllGem<10000?'disabled':'')+' onclick="exchangeGemToGold(10000)">💎1만 환전<br>💰+'+fmt(gain10k)+'</button>'
+        + '<button class="ubtn" '+(curAllGem<10000?'disabled':'')+' onclick="exchangeGemToGold(10000)">💎1만 환전<br>💰+'+fmtBigObj(gain10kB)+'</button>'
         + '<button class="ubtn" style="background:linear-gradient(135deg,#d97706,#eab308);color:#0f172a;border-color:#fef08a;font-weight:900" '+(curAllGem<=0?'disabled':'')+' onclick="exchangeAllGemToGold()">'
-        + (curAllGem>0 ? ('⚡ 보유 다야 전액 환전 (💎'+fmt(curAllGem)+')<br>💰+'+fmt(allExGain)) : '⚡ 보유 다야 전액 환전<br>💎 보유 다야 없음')
+        + (curAllGem>0 ? ('⚡ 보유 다야 전액 환전 (💎'+fmt(curAllGem)+')<br>💰+'+fmtBigObj(allExGainB)) : '⚡ 보유 다야 전액 환전<br>💎 보유 다야 없음')
         + '</button></div></div>';
 
       const now = Date.now();
@@ -3538,7 +3720,7 @@ function renderPanel(){
       const mCd = Math.max(0, Math.ceil(((G.dngCd.gem||0) - now)/1000));
       const twReq = mindTowerReqCp(G.tower);
       const twClearable = previewClearableTower(S);
-      const alchCost = alchemyCostAt(G.alchCnt||0);
+      const alchCostB = alchemyCostBigAt(G.alchCnt||0);
       const alchPlan = calcAlchemyAllPlan();
 
       h += '<div class="card" style="border-color:#a855f7"><div class="urow"><div class="uinfo"><div class="uname">🗼 심마탑 도전 <span class="ulv">'+(G.tower>MAX_MIND_TOWER ? '👑 10,000층 정복완료' : ('현재 '+G.tower+'층 (영구 공방체 +'+fmt((G.tower-1)*8)+'%)'))+'</span></div>'
@@ -3554,11 +3736,12 @@ function renderPanel(){
         + '<div class="card"><div class="uname">💎 영석광맥 (2배)</div><div class="udesc">쿨타임 30초 · 영석 x2</div>'
         + '<button class="wide-btn" id="btnDngGem" style="margin-top:6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff" onclick="raidResourceDungeon(\'gem\')">'+(mCd>0 ? '정비 '+mCd+'s' : '즉시 채굴 (x2)')+'</button></div></div>';
 
-      h += '<div class="card" style="border-color:#10b981"><div class="urow"><div class="uinfo"><div class="uname">⚗️ 천기연성소 <span class="ulv">누적 '+fmt(G.alchCnt||0)+'회</span></div>'
+      const hasAlchAll = cmpBig(alchPlan.boughtBig, {m:1, e:0}) >= 0;
+      h += '<div class="card" style="border-color:#10b981"><div class="urow"><div class="uinfo"><div class="uname">⚗️ 천기연성소 <span class="ulv">누적 '+fmtBigObj(getAlchCntBig())+'회</span></div>'
         + '<div class="udesc">보유 은자를 정제하여 영석(2배 적용)과 수련치를 동시에 대량 연성합니다.</div></div>'
-        + '<button class="ubtn" onclick="runAlchemy()">1회 연성<br>💰'+fmt(alchCost)+'</button></div>'
-        + '<button class="wide-btn" style="margin-top:6px;padding:7px 8px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border-color:#6ee7b7" '+(alchPlan.bought<=0?'disabled':'')+' onclick="runAlchemyAll()">'
-        + (alchPlan.bought>0 ? ('⚡ 보유 은자 전액 올인 연성 (즉시 +'+fmt(alchPlan.bought)+'회 연성!)') : ('💰 은자 부족 (1회 필요: 💰'+fmt(alchCost)+')'))
+        + '<button class="ubtn" onclick="runAlchemy()">1회 연성<br>💰'+fmtBigObj(alchCostB)+'</button></div>'
+        + '<button class="wide-btn" style="margin-top:6px;padding:7px 8px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border-color:#6ee7b7" '+(!hasAlchAll?'disabled':'')+' onclick="runAlchemyAll()">'
+        + (hasAlchAll ? ('⚡ 보유 은자 전액 올인 연성 (즉시 +'+fmtBigObj(alchPlan.boughtBig)+'회 연성!)') : ('💰 은자 부족 (1회 필요: 💰'+fmtBigObj(alchCostB)+')'))
         + '</button></div>';
 
       h += '<div class="sec-hd"><span class="sec-ti">🐉 무림 오대 신수 계약 '+(getSectResonance(s).bst>1?'<span style="font-size:9.5px;color:#4ade80;font-weight:800">(공명 x'+getSectResonance(s).bst+' 적용!)</span>':'')+'</span><button class="mbtn on" onclick="upgAllBeastsEven()">⚡ 신수 다이아 균등육성</button></div>';
@@ -3606,15 +3789,16 @@ function calcSkBulk(idx, maxCnt, budget){
   return {bought, totalCost, nextCost: skCost(idx, G.sk[idx] || 0)};
 }
 function upgSkill(idx){
-  const bulk = calcSkBulk(idx, skBuyMul, G.qi);
+  const effQi = (G.qiE && G.qiE > 0) ? 1e304 : G.qi;
+  const bulk = calcSkBulk(idx, skBuyMul, effQi);
   if(bulk.bought <= 0){ toast('☯ 수련치가 부족합니다!'); return; }
-  G.qi = Math.max(0, G.qi - bulk.totalCost);
+  subQiNum(bulk.totalCost);
   G.sk[idx] = (G.sk[idx] || 0) + bulk.bought;
   if(bulk.bought > 1) toast('✨ ['+getSect().sk[idx]+'] +'+bulk.bought+'강 일괄 상승! (Lv.'+G.sk[idx]+')');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 function upgAllSkillsEven(){
-  let bought = 0, guard = 0;
+  let bought = 0, guard = 0, qB = getQiBig();
   while(guard++ < 15000){
     let bestIdx = -1, bestCost = Infinity;
     for(let i=0; i<4; i++){
@@ -3624,28 +3808,28 @@ function upgAllSkillsEven(){
         bestIdx = i;
       }
     }
-    if(bestIdx < 0 || G.qi < bestCost) break;
-    G.qi -= bestCost;
+    if(bestIdx < 0 || cmpBig(qB, toBig(bestCost)) < 0) break;
+    qB = subBig(qB, toBig(bestCost));
     G.sk[bestIdx] = (G.sk[bestIdx] || 0) + 1;
     bought++;
   }
   if(bought === 0){ toast('☯ 수련치가 부족합니다!'); return; }
-  G.qi = Math.max(0, Math.floor(G.qi));
+  setQiBig(qB);
   toast('⚡ 4대 기본 비기 총 +'+bought+'강 균등 일괄강화 완료!');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 function upgAllSkillsMaxSeq(){
   let bought = 0;
   for(let i=3; i>=0; i--){
-    const bulk = calcSkBulk(i, 0, G.qi);
+    const effQi = (G.qiE && G.qiE > 0) ? 1e304 : G.qi;
+    const bulk = calcSkBulk(i, 0, effQi);
     if(bulk.bought > 0){
-      G.qi = Math.max(0, G.qi - bulk.totalCost);
+      subQiNum(bulk.totalCost);
       G.sk[i] = (G.sk[i] || 0) + bulk.bought;
       bought += bulk.bought;
     }
   }
   if(bought === 0){ toast('☯ 수련치가 부족합니다!'); return; }
-  G.qi = Math.max(0, Math.floor(G.qi));
   toast('🔥 고위 초식 우선 4대 기본 비기 총 +'+bought+'강 일괄강화 완료!');
   saveGame(); updateHeaderUI(); renderPanel();
 }
@@ -3762,9 +3946,9 @@ function redeemCoupon(){
     return;
   }
   G.usedCoupons.push(ONLY_COUPON.code);
-  G.gld += ONLY_COUPON.gld;
-  G.gem += ONLY_COUPON.gem;
-  G.qi  += ONLY_COUPON.qi;
+  addGoldNum(ONLY_COUPON.gld);
+  G.gem = safeAdd(G.gem, ONLY_COUPON.gem);
+  addQiNum(ONLY_COUPON.qi);
   saveGame(); updateHeaderUI(); renderPanel(); closeModal();
   toast('🎁 ' + ONLY_COUPON.msg);
 }
@@ -4040,13 +4224,13 @@ function applyOfflineProgress(rawSec, sourceLabel){
 
   const offFarmMul = 1.30;
   B.farmStacks = 100;
-  const gldGain = Math.max(1, Math.floor(stageGold(G.stg) * effKillUnits * offFarmMul * S.ecoMul));
-  const qiGain  = Math.max(1, Math.floor(stageQi(G.stg) * effKillUnits * offFarmMul * S.qiMul));
-  const gemGain = Math.max(2, Math.floor((kills * 0.44 * stageGemUnit(G.stg, false) + bossKills * stageGemUnit(G.stg, true)) * offFarmMul * S.gemMul));
+  const gldGainB = floorBig(mulBig(stageGoldBig(G.stg), toBig(effKillUnits * offFarmMul * S.ecoMul)));
+  const qiGainB  = floorBig(mulBig(stageQiBig(G.stg),   toBig(effKillUnits * offFarmMul * S.qiMul)));
+  const gemGain  = safeFin(Math.max(2, Math.floor((kills * 0.44 * stageGemUnit(G.stg, false) + bossKills * stageGemUnit(G.stg, true)) * offFarmMul * S.gemMul)), 1e180);
 
-  G.gld += gldGain;
-  G.qi  += qiGain;
-  G.gem += gemGain;
+  addGoldBig(gldGainB);
+  addQiBig(qiGainB);
+  G.gem = safeAdd(G.gem, gemGain);
 
   // 오프라인 장비 획득 (최대 300회 드랍 시뮬레이션으로 250등급 인벤토리·도감 자동 누적)
   const rawDrops = Math.floor(kills * 0.14) + bossKills;
@@ -4067,12 +4251,12 @@ function applyOfflineProgress(rawSec, sourceLabel){
   updateHeaderUI();
   renderPanel();
 
-  const res = {sec, startStg, endStg:G.stg, kills, gldGain, qiGain, gemGain, totalEquipGained};
+  const res = {sec, startStg, endStg:G.stg, kills, gldGainTxt:fmtBigObj(gldGainB), qiGainTxt:fmtBigObj(qiGainB), gemGain, totalEquipGained};
 
   if(sec >= 35){
     openOfflineRewardModal(res, sourceLabel);
   }else{
-    toast('🌙 폐관수련(' + fmtDuration(sec) + ') 보상: 💰+' + fmt(gldGain) + ' · 💎+' + fmt(gemGain) + ' · ☯+' + fmt(qiGain), 2400);
+    toast('🌙 폐관수련(' + fmtDuration(sec) + ') 보상: 💰+' + res.gldGainTxt + ' · 💎+' + fmt(gemGain) + ' · ☯+' + res.qiGainTxt, 2400);
   }
   return res;
 }
@@ -4087,9 +4271,9 @@ function openOfflineRewardModal(r, sourceLabel){
     + stgRow
     + '<div style="background:#091020;border:1px solid #24365c;border-radius:10px;padding:9px 10px;font-size:11.5px;line-height:1.75">'
     + '<div style="display:flex;justify-content:space-between"><span>⚔️ 오프라인 토벌 수</span><b style="color:#f8fafc">+' + fmt(r.kills) + ' 마리</b></div>'
-    + '<div style="display:flex;justify-content:space-between"><span>💰 획득 은자</span><b style="color:#fde047">+' + fmt(r.gldGain) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between"><span>💰 획득 은자</span><b style="color:#fde047">+' + (r.gldGainTxt || fmt(r.gldGain||0)) + '</b></div>'
     + '<div style="display:flex;justify-content:space-between"><span>💎 획득 영석 (x2 적용)</span><b style="color:#38bdf8">+' + fmt(r.gemGain) + '</b></div>'
-    + '<div style="display:flex;justify-content:space-between"><span>☯ 획득 수련치</span><b style="color:#c084fc">+' + fmt(r.qiGain) + '</b></div>'
+    + '<div style="display:flex;justify-content:space-between"><span>☯ 획득 수련치</span><b style="color:#c084fc">+' + (r.qiGainTxt || fmt(r.qiGain||0)) + '</b></div>'
     + '<div style="display:flex;justify-content:space-between"><span>📦 획득 장비 전리품</span><b style="color:#4ade80">+' + fmt(r.totalEquipGained) + ' 개</b></div>'
     + '</div>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px">'
@@ -4557,9 +4741,9 @@ function mainLoop(ts){
     if(secAcc >= 0.4){
       secAcc = 0;
       renderSkillBar();
-      document.getElementById('uiGld').textContent = fmt(G.gld);
+      document.getElementById('uiGld').textContent = fmtGold();
       document.getElementById('uiGem').textContent = fmt(G.gem);
-      document.getElementById('uiQi').textContent  = fmt(G.qi);
+      document.getElementById('uiQi').textContent  = fmtQi();
       if(curTab === 'dungeon') updateDungeonCdUI();
     }
   }catch(err){
