@@ -140,6 +140,7 @@
         <button class="hbtn cpn" onclick="openCouponModal()">🎁쿠폰</button>
         <button class="hbtn rnk" onclick="openRankModal()">🏆랭킹</button>
         <button class="hbtn" onclick="openInfoModal()">📊정보</button>
+        <button class="hbtn" id="uiNumBtn" onclick="cycleNumStyle()" style="border-color:#38bdf8;color:#7dd3fc" title="숫자 단위 표기 방식 전환 (e 표기 완전 제거)">🔢단위</button>
         <button class="hbtn" onclick="openSetModal()">⚙️</button>
       </div>
     </div>
@@ -309,16 +310,69 @@ function rRect(ctx, x, y, w, h, r){
 }
 
 const KR_UNITS = ['','만','억','조','경','해','자','양','구','간','정','재','극','항하사','아승기','나유타','불가사의','무량대수'];
+/* 무량대수(10^68) 이후 순수 한글 신화·우주 초월 단위 60단계 (10^72 ~ 10^308 전 구간 완벽 대응!) */
+const MYTH_UNITS_60 = [
+  '태초','홍몽','혼돈','개벽','천도','태허','현원','자미','성진','성운',
+  '은하','성단','성계','창궁','영역','시공','차원','인과','법칙','운명',
+  '진리','근원','다중','초월','만상','삼라','만계','제천','태상','원시',
+  '무량겁','영겁','불멸','종언','심판','주재','창조','신역','성황','신제',
+  '천존','도조','태일','혼원','무상','무극','창세','신화','유일','절대',
+  '초절대','진절대','극절대','상절대','원절대','공절대','무절대','신절대','창절대','무한극'
+];
+function idxToAlphaUnit(k){
+  let idx = Math.max(0, Math.floor(k));
+  let res = '';
+  while(idx >= 0){
+    res = String.fromCharCode(65 + (idx % 26)) + res;
+    idx = Math.floor(idx / 26) - 1;
+  }
+  return res;
+}
+function fmtTrimVal(v){
+  if(v >= 100) return String(Math.floor(v));
+  if(v >= 10)  return v.toFixed(1).replace(/\.0$/, '');
+  return v.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+}
 function fmt(n){
-  if(typeof n !== 'number' || !isFinite(n)) return '0';
+  if(typeof n !== 'number' || isNaN(n)) return '0';
   if(n < 0) return '-' + fmt(-n);
+  if(!isFinite(n)) n = 1e306;
+  const style = (typeof G === 'object' && G && G.numStyle) ? G.numStyle : 'kr_alpha';
+
+  // 모드 3: 전 구간 키우기 알파벳 단위 (1,000단위: 1A, 1B ... 1Z, 1AA, 1AB...)
+  if(style === 'alpha_all'){
+    if(n < 1000) return Math.floor(n).toLocaleString('ko-KR');
+    const exp3 = Math.floor(Math.log10(n) / 3);
+    const v3 = n / Math.pow(10, exp3 * 3);
+    return fmtTrimVal(v3) + idxToAlphaUnit(exp3 - 1);
+  }
+
+  // 기본 10,000(만) 단위 체계
   if(n < 10000) return Math.floor(n).toLocaleString('ko-KR');
   const exp = Math.floor(Math.log10(n));
   const uIdx = Math.floor(exp / 4);
-  if(uIdx >= KR_UNITS.length) return (n / Math.pow(10, exp)).toFixed(2) + 'e' + exp;
   const v = n / Math.pow(10, uIdx * 4);
-  const str = v >= 100 ? String(Math.floor(v)) : (v >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(/\.0+$/,'');
-  return str + KR_UNITS[uIdx];
+  const vStr = fmtTrimVal(v);
+
+  if(uIdx < KR_UNITS.length){
+    return vStr + KR_UNITS[uIdx];
+  }
+  const overIdx = uIdx - KR_UNITS.length; // 0부터 시작 (10^72 = overIdx 0)
+  if(style === 'kr_myth'){
+    const mUnit = MYTH_UNITS_60[Math.min(MYTH_UNITS_60.length - 1, overIdx)];
+    return vStr + mUnit;
+  }
+  if(style === 'kr_step'){
+    return vStr + '초월' + (overIdx + 1) + '단';
+  }
+  // 기본('kr_alpha'): 만~무량대수 이후 한국 방치형 표준 알파벳 초월단위 (14.8A, 320B ... Z, AA, AB...)
+  return vStr + idxToAlphaUnit(overIdx);
+}
+function fmtDec(n, dec){
+  if(typeof n !== 'number' || isNaN(n)) return '0';
+  if(!isFinite(n)) return fmt(1e306);
+  if(Math.abs(n) >= 10000) return fmt(n);
+  return n.toFixed(dec !== undefined ? dec : 2);
 }
 
 let toastTm = null;
@@ -840,7 +894,7 @@ function defState(){
     alchCnt:0, pulls:0, usedCoupons:[], dngCd:{gld:0,gem:0}, friends:[],
     upg:{atk:1, hp:1, def:1, crR:0, crD:0, spd:0, prc:0},
     sk:[1,1,0,0], bst:[0,0,0,0,0], fAlly:[0,0,0,0,0],
-    cosOwn:{c0:1}, eqCos:'c0', visCos:'c0', heroVisMode:'origin', showCompanions:false,
+    cosOwn:{c0:1}, eqCos:'c0', visCos:'c0', heroVisMode:'origin', showCompanions:false, numStyle:'kr_alpha',
     eqStar:{wpn:0,arm:0,hlm:0,sho:0,rng:0,amu:0},
     inv, eq, slotEnh, newTier, ts:Date.now()
   };
@@ -858,6 +912,7 @@ function sanitizeLoadedState(d){
   if(!Array.isArray(next.bst) || next.bst.length < 5) next.bst = [0,0,0,0,0];
   if(!Array.isArray(next.fAlly) || next.fAlly.length < 5) next.fAlly = [0,0,0,0,0];
   if(!['origin','aura','costume'].includes(next.heroVisMode)) next.heroVisMode = 'origin';
+  if(!['kr_alpha','kr_myth','alpha_all','kr_step'].includes(next.numStyle)) next.numStyle = 'kr_alpha';
   next.showCompanions = !!next.showCompanions;
   next.eqStar = Object.assign({wpn:0,arm:0,hlm:0,sho:0,rng:0,amu:0}, (d && d.eqStar) || {});
   SLOTS.forEach(s=>{ next.eqStar[s.id] = Math.max(0, Math.floor(Number(next.eqStar[s.id])||0)); });
@@ -1156,10 +1211,10 @@ function getTierRawDesc(slotId, tier, enhMul){
   const tStep = tierMythicStep(tier);
   if(slotId==='wpn'){ const v = Math.pow(1.44, tier+1)*em; return '공 x' + (v<100 ? v.toFixed(2) : fmt(v)); }
   if(slotId==='arm'){ const v = Math.pow(1.40, tier+1)*em; return '체·방 x' + (v<100 ? v.toFixed(2) : fmt(v)); }
-  if(slotId==='hlm') return '치피 +' + Math.round(tStep*22*em) + '%';
+  if(slotId==='hlm') return '치피 +' + fmt(Math.round(tStep*22*em)) + '%';
   if(slotId==='sho') return '공속 +' + (tStep*2.5*em).toFixed(1) + '%';
-  if(slotId==='rng') return '보스 +' + Math.round(tStep*14*em) + '%';
-  return '경제 +' + Math.round(tStep*12*em) + '%';
+  if(slotId==='rng') return '보스 +' + fmt(Math.round(tStep*14*em)) + '%';
+  return '경제 +' + fmt(Math.round(tStep*12*em)) + '%';
 }
 
 function getSlotNowNextText(slotId){
@@ -1169,10 +1224,10 @@ function getSlotNowNextText(slotId){
   const fM = v => (v < 100 ? v.toFixed(2) : fmt(v));
   if(slotId==='wpn') return '현재 적용: 최종 공격력 x'+fM(cur.val)+' ▶ 강화(+1) 시 x'+fM(nxt.val);
   if(slotId==='arm') return '현재 적용: 체력·방어력 x'+fM(cur.val)+' ▶ 강화(+1) 시 x'+fM(nxt.val);
-  if(slotId==='hlm') return '현재 적용: 치명피해 +'+Math.round(cur.cr*100)+'% · 방어 +'+Math.round(cur.df*100)+'% ▶ 다음 +'+Math.round(nxt.cr*100)+'%';
+  if(slotId==='hlm') return '현재 적용: 치명피해 +'+fmt(Math.round(cur.cr*100))+'% · 방어 +'+fmt(Math.round(cur.df*100))+'% ▶ 다음 +'+fmt(Math.round(nxt.cr*100))+'%';
   if(slotId==='sho') return '현재 적용: 공속 +'+(cur.sp*100).toFixed(1)+'% · 연격 +'+(cur.sp*60).toFixed(1)+'% ▶ 다음 +'+(nxt.sp*100).toFixed(1)+'%';
-  if(slotId==='rng') return '현재 적용: 보스피해 +'+Math.round(cur.bs*100)+'% · 관통 +'+Math.round(cur.bs*50)+'% ▶ 다음 +'+Math.round(nxt.bs*100)+'%';
-  return '현재 적용: 은자·수련 +'+Math.round(cur.ec*100)+'% · 영석 +'+Math.round(cur.gm*100)+'% ▶ 다음 +'+Math.round(nxt.ec*100)+'%';
+  if(slotId==='rng') return '현재 적용: 보스피해 +'+fmt(Math.round(cur.bs*100))+'% · 관통 +'+fmt(Math.round(cur.bs*50))+'% ▶ 다음 +'+fmt(Math.round(nxt.bs*100))+'%';
+  return '현재 적용: 은자·수련 +'+fmt(Math.round(cur.ec*100))+'% · 영석 +'+fmt(Math.round(cur.gm*100))+'% ▶ 다음 +'+fmt(Math.round(nxt.ec*100))+'%';
 }
 
 function getBeastNowNextText(idx){
@@ -2298,9 +2353,9 @@ const TRAIN_DEFS = [
   {k:'hp',  nm:'❤️ 단전 최대체력',max:99999, base:26,  mul:1.150, desc:(v,S)=>'최대 생명력 '+fmt(S.hp)},
   {k:'def', nm:'🛡️ 호신강기 방어력',max:99999,base:28,  mul:1.152, desc:(v,S)=>'현재 방어력 '+fmt(S.def)+' (적 피해감소 '+S.dmgRedPct+'%)'},
   {k:'crR', nm:'🎯 치명타 확률 (MAX 100%)', max:190, base:85, mul:1.175, desc:(v,S)=>'현재 '+Math.min(100, 5+v*0.5).toFixed(1)+'% / 100%'},
-  {k:'crD', nm:'💥 치명타 피해', max:99999, base:70,  mul:1.165, desc:(v,S)=>'추가 치명피해 +'+(v*6)+'% (총 '+Math.round(S.crD*100)+'%)'},
+  {k:'crD', nm:'💥 치명타 피해', max:99999, base:70,  mul:1.165, desc:(v,S)=>'추가 치명피해 +'+fmt(v*6)+'% (총 '+fmt(Math.round(S.crD*100))+'%)'},
   {k:'spd', nm:'⚡ 초식 공격속도',max:150,   base:120, mul:1.185, desc:(v,S)=>'현재 공속 '+S.spd.toFixed(2)+'회/초'},
-  {k:'prc', nm:'🗡️ 호신강기 관통',max:99999, base:95,  mul:1.170, desc:(v,S)=>'방어 관통 +'+((v*1.6).toFixed(1))+'% (총 '+Math.round(S.prc*100)+'%)'}
+  {k:'prc', nm:'🗡️ 호신강기 관통',max:99999, base:95,  mul:1.170, desc:(v,S)=>'방어 관통 +'+fmtDec(v*1.6,1)+'% (총 '+fmt(Math.round(S.prc*100))+'%)'}
 ];
 function upgCost(def, lv){ return Math.floor(def.base * Math.pow(def.mul, lv)); }
 
@@ -2631,7 +2686,7 @@ function upgOwnedCostumesAll(){
   if(cnt <= 0){ toast('💎 승급 가능한 보유 코스튬이 없거나 영석이 부족합니다!'); return; }
   B.hMax = calcStats().hp;
   const cs = calcCostumeBonuses();
-  toast('⚡ 보유 코스튬 총 +'+cnt+'회 일괄 승급! (의상 도감효과 x'+cs.setBonus.toFixed(2)+'배 달성!)');
+  toast('⚡ 보유 코스튬 총 +'+cnt+'회 일괄 승급! (의상 도감효과 x'+fmtDec(cs.setBonus)+'배 달성!)');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
@@ -2767,7 +2822,7 @@ function renderPanel(){
         + [1,10,100,0].map(m=>'<button class="mbtn'+(buyMul===m?' on':'')+'" onclick="setBuyMul('+m+')">'+(m===0?'MAX':'x'+m)+'</button>').join('')
         + '</div></div>';
       h += '<div class="card" style="background:#0c172c;border-color:#2c4875;font-size:10px;color:#cbd5e1;line-height:1.45">'
-        + '⚡ <b style="color:#fde047">강화된 평타 초식 (x'+S.basicMul.toFixed(2)+'배)</b>: 무공 레벨·경지·수련에 비례해 평타가 함께 성장하며, 평타마다 <b style="color:#7dd3fc">파갑(최대 +80%)</b> + 적 체력 비례 추격타 + 5타마다 <b style="color:#38bdf8">[일섬]</b> 발동!</div>';
+        + '⚡ <b style="color:#fde047">강화된 평타 초식 (x'+fmtDec(S.basicMul)+'배)</b>: 무공 레벨·경지·수련에 비례해 평타가 함께 성장하며, 평타마다 <b style="color:#7dd3fc">파갑(최대 +80%)</b> + 적 체력 비례 추격타 + 5타마다 <b style="color:#38bdf8">[일섬]</b> 발동!</div>';
       h += '<button class="wide-btn" onclick="buyAllTrainEven()">⚡ 보유 은자로 전 항목 균등 일괄 강화</button>';
       TRAIN_DEFS.forEach(d=>{
         const lv = G.upg[d.k] || 0;
@@ -2849,7 +2904,7 @@ function renderPanel(){
       h += '<div class="card">'
         + '<div style="min-width:0">'
         + '<div class="uname">'+slotIcon(curSl)+' '+(eqIdx>=0 ? '<span style="color:'+TIER_COL[eqIdx]+'">'+itemName(curSl, eqIdx)+' ('+(eqIdx+1)+'등급)</span>' : '미장착 (슬롯강화 적용중)')+' <span class="ulv">슬롯 +'+enhLv+'</span></div>'
-        + '<div class="udesc">'+curSl.st+' · 도감 수집 <b>'+det.cCnt+'/'+EQ_TIERS+'</b> (도감 보너스 +'+Math.round(det.codexBonus*100)+'%)</div>'
+        + '<div class="udesc">'+curSl.st+' · 도감 수집 <b>'+det.cCnt+'/'+EQ_TIERS+'</b> (도감 보너스 +'+fmt(Math.round(det.codexBonus*100))+'%)</div>'
         + '<div class="ustat" style="background:#0a1222;border:1px solid #1e3358;border-radius:7px;padding:4px 7px;margin-top:4px">📊 '+getSlotNowNextText(selEqSlot)+'</div>'
         + '</div>'
         + '<div style="display:grid;grid-template-columns:1fr 1.35fr 1.15fr;gap:5px;margin-top:6px">'
@@ -3340,12 +3395,12 @@ function openInfoModal(){
     + '• 종합 전투력: <b style="color:#fbbf24">'+fmt(S.cp)+'</b><br>'
     + '• 최종 공격력: <b>'+fmt(S.atk)+'</b> / 평타 초식 배율: <b style="color:#4ade80">x'+S.basicMul.toFixed(2)+' ('+fmt(Math.floor(S.atk*S.basicMul))+')</b><br>'
     + '• 최대 생명력: <b>'+fmt(S.hp)+'</b> / 호신 방어력: <b style="color:#6ee7b7">'+fmt(S.def)+' (피해감소 '+S.dmgRedPct+'%)</b><br>'
-    + '• 치명타 확률: <b>'+S.crR.toFixed(1)+'%</b> / 치명타 피해: <b>'+Math.floor(S.crD*100)+'%</b><br>'
+    + '• 치명타 확률: <b>'+S.crR.toFixed(1)+'%</b> / 치명타 피해: <b>'+fmt(Math.floor(S.crD*100))+'%</b><br>'
     + '• 초식 공속: <b>'+S.spd.toFixed(2)+'회/초</b> / 평타 연격률: <b>'+Math.floor(S.dblChance*100)+'%</b><br>'
-    + '• 방어 관통: <b>'+Math.floor(S.prc*100)+'%</b> / 보스 피해: <b>'+Math.floor(S.bossDmg*100)+'%</b><br>'
+    + '• 방어 관통: <b>'+fmt(Math.floor(S.prc*100))+'%</b> / 보스 피해: <b>'+fmt(Math.floor(S.bossDmg*100))+'%</b><br>'
     + '• 생명력 흡혈: <b>'+Math.floor(S.vamp*100)+'%</b> / 무공 쿨감: <b>'+Math.floor(S.cdr*100)+'%</b><br>'
-    + '• 은자 배율: <b>x'+S.ecoMul.toFixed(2)+'</b> / 수련치: <b>x'+S.qiMul.toFixed(2)+'</b> / 영석(2배 적용): <b style="color:#38bdf8">x'+S.gemMul.toFixed(2)+'</b><br>'
-    + '• 👘 장착 코스튬: <b style="color:#facc15">'+getCostume(G.eqCos).nm+'</b> (보유 '+S.cs.ownCnt+'/'+COSTUMES.length+' · 세트 x'+S.cs.setBonus.toFixed(2)+')<br>'
+    + '• 은자 배율: <b>x'+fmtDec(S.ecoMul)+'</b> / 수련치: <b>x'+fmtDec(S.qiMul)+'</b> / 영석(2배 적용): <b style="color:#38bdf8">x'+fmtDec(S.gemMul)+'</b><br>'
+    + '• 👘 장착 코스튬: <b style="color:#facc15">'+getCostume(G.eqCos).nm+'</b> (보유 '+S.cs.ownCnt+'/'+COSTUMES.length+' · 세트 x'+fmtDec(S.cs.setBonus)+')<br>'
     + '• 👻 전생영혼 화력: <b style="color:#7dd3fc">'+fmt(S.soulEffAtk)+'</b></div>');
 }
 
@@ -3354,11 +3409,38 @@ function openSetModal(){
   resetArmTm = 0;
   showModal('<div class="mhd"><span class="mti">⚙️ 협객명 · 세이브 코드 · 시스템 설정</span><button class="mcls" onclick="closeModal()">닫기</button></div>'
     + '<button class="wide-btn" style="margin-bottom:10px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border-color:#6ee7b7" onclick="openSaveCodeModal()">💾 내 코드 생성 및 이어하기 코드 입력</button>'
+    + '<div style="padding:8px 9px;border-radius:8px;background:#0b1528;border:1px solid #2b4470;margin-bottom:10px">'
+    + '<div style="font-size:11px;font-weight:900;color:#fde047;margin-bottom:5px">🔢 초대형 숫자 단위 표기 방식 (지수 e 표기 완전 개편)</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">'
+    + '<button class="mbtn'+((G.numStyle||'kr_alpha')==='kr_alpha'?' on':'')+'" style="padding:6px 4px;font-size:10px" onclick="setNumStyle(\'kr_alpha\')">한글+알파벳 (무량대수▶A,B..AA)</button>'
+    + '<button class="mbtn'+(G.numStyle==='kr_myth'?' on':'')+'" style="padding:6px 4px;font-size:10px" onclick="setNumStyle(\'kr_myth\')">순수 한글 신화 (무량대수▶태초,홍몽..)</button>'
+    + '<button class="mbtn'+(G.numStyle==='alpha_all'?' on':'')+'" style="padding:6px 4px;font-size:10px" onclick="setNumStyle(\'alpha_all\')">키우기 전체 알파벳 (1A, 1B..1AA)</button>'
+    + '<button class="mbtn'+(G.numStyle==='kr_step'?' on':'')+'" style="padding:6px 4px;font-size:10px" onclick="setNumStyle(\'kr_step\')">한글 초월단수 (14.8초월1단..)</button>'
+    + '</div>'
+    + '<div style="font-size:9.5px;color:#93c5fd;margin-top:5px">미리보기 (10^73): <b style="color:#4ade80">'+fmt(1.48e73)+'</b> · (10^115): <b style="color:#fef08a">'+fmt(3.85e115)+'</b></div>'
+    + '</div>'
     + '<div style="font-size:11px;color:#94a3b8;margin-bottom:4px">협객 이름 변경 (예: 손찬호 → '+getSect().name+' 손찬호)</div>'
     + '<div style="display:flex;gap:5px;margin-bottom:10px"><input class="inp" id="setNameInp" maxlength="10" value="'+(G.name||'손찬호')+'"><button class="ubtn" onclick="saveNewHeroName()">이름 변경</button></div>'
     + '<div style="padding:8px 9px;border-radius:8px;background:#131c31;border:1px solid #2b3f6b;font-size:10px;color:#cbd5e1;margin-bottom:10px;line-height:1.4">'
     + '🏯 <b style="color:#fde047">문파 변경 안내</b>: 초반 특정 문파 성장 후 중도 변경을 막기 위해, 문파 변경은 오직 <b>[경지·환생] 탭 ▶ [환생 + 문파변경]</b> 실행 시에만 가능합니다.</div>'
     + '<button class="wide-btn" id="btnResetGame" style="background:#3f1d28;color:#fda4af;border-color:#be123c" onclick="handleSafeReset()">⚠️ 전체 데이터 초기화 (2회 클릭 시 실행)</button>');
+}
+function setNumStyle(st){
+  G.numStyle = st;
+  saveGame(); updateHeaderUI(); renderPanel();
+  const labels = {
+    kr_alpha:'🔢 [한글+알파벳 초월단위] 적용! (무량대수 이후 A, B, C ... AA, AB)',
+    kr_myth:'🌌 [순수 한글 신화단위] 적용! (무량대수 이후 태초, 홍몽, 혼돈, 개벽, 성계, 창세...)',
+    alpha_all:'🅰️ [키우기 전용 전체 알파벳] 적용! (1,000단위 A, B, C ... AA, AB)',
+    kr_step:'⚡ [한글 초월단수] 적용! (무량대수 이후 초월1단, 초월2단...)'
+  };
+  toast(labels[st] || '숫자 단위 변경 완료!', 1600);
+  if(document.getElementById('commonModal').classList.contains('on')) openSetModal();
+}
+function cycleNumStyle(){
+  const ord = ['kr_alpha','kr_myth','alpha_all','kr_step'];
+  const nxt = ord[(ord.indexOf(G.numStyle || 'kr_alpha') + 1) % ord.length];
+  setNumStyle(nxt);
 }
 function saveNewHeroName(){
   const v = (document.getElementById('setNameInp').value || '').trim() || '손찬호';
