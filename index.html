@@ -436,18 +436,19 @@ const WPN_META = {
 
 /* 8번 패치: 12대 문파 동급 밸런스 리워크 (제갈 독주 해소 & 전 문파 3특성 상향 평준화) */
 const SECTS = [
-  {id:'jegal',  name:'제갈세가', col:'#a855f7', wpn:'fan',    desc:'기문팔괘 진법과 백우선으로 전장을 지배하는 지략 명가', spec:'무공쿨감 +16% · 무공피해 +30% · 은자/수련 +18%', b:{atk:.18,cdr:.16,skDmg:.30,eco:.18,qi:.18}, sk:['팔괘기문진','동남풍소환','칠성속명등','와룡천기파']},
-  {id:'hwasan', name:'화산파',   col:'#f43f5e', wpn:'sword',  desc:'질풍 같은 매화검기로 급소를 꿰뚫는 정파 제일 검문', spec:'최종공격 +26% · 공속 +18% · 평타초식 +35% · 치피 +65%', b:{atk:.26,crD:.65,spd:.18,bAtk:.35}, sk:['매화삼농','이십사수매화검','자하검기폭','암향표류절검']},
-  {id:'mudang', name:'무당파',   col:'#38bdf8', wpn:'taichi', desc:'유능제강의 태극신공으로 공방을 겸비한 도가 태산북두', spec:'방어력 +45% · 최종공격 +28% · 수련치 +35%', b:{def:.45,atk:.28,qi:.35}, sk:['태극검원','양의무극진','진무칠절검','삼청만상귀원']},
-  {id:'sorim',  name:'소림사',   col:'#f59e0b', wpn:'staff',  desc:'금강불괴 호신강기와 항마곤법으로 마도를 파하는 불문', spec:'최대체력 +55% · 방어력 +55% · 공격 +24% · 보스 +40%', b:{atk:.24,hp:.55,def:.55,boss:.40}, sk:['나한항마곤','대력금강장','사자후진언','여래신장강림']},
-  {id:'namgung',name:'남궁세가', col:'#eab308', wpn:'heavy',  desc:'패도적인 제왕중검과 창궁검기로 적의 갑주를 쪼개는 검왕가', spec:'최종공격 +42% · 방어관통 +40% · 일섬피해 +45%', b:{atk:.42,prc:.40,ils:.45}, sk:['제왕일검','창궁벽력참','황룡패천검','천하무쌍제왕검']},
-  {id:'sacheon',name:'사천당가', col:'#22c55e', wpn:'dagger', desc:'보이지 않는 만천화우 비도로 폭풍 연타를 퍼붓는 암기 명가', spec:'공속 +30% · 평타2연격 +30% · 평타초식 +38%', b:{atk:.18,spd:.30,dbl:.30,bAtk:.38}, sk:['독릉비도','추혼탈명표','만천화우','무영사신절기']},
-  {id:'moyong', name:'모용세가', col:'#ec4899', wpn:'twin',   desc:'유려한 연환쌍검과 두전성이로 치명적 일섬을 꽂는 명문', spec:'최종공격 +25% · 평타2연격 +28% · 일섬피해 +50%', b:{atk:.25,dbl:.28,crD:.55,ils:.50}, sk:['유성연환검','접무쌍검식','참룡유성우','두전성이진결']},
-  {id:'gaebang',name:'개방',     col:'#84cc16', wpn:'bamboo', desc:'취옥 타구봉과 항룡십팔장으로 천하를 누비는 호방한 대방파', spec:'은자획득 +38% · 평타초식 +40% · 일섬피해 +55%', b:{atk:.20,eco:.38,bAtk:.40,ils:.55}, sk:['타구봉법','취선광풍격','견룡재전','항룡십팔장']},
-  {id:'magyo',  name:'마교',     col:'#ef4444', wpn:'demonic',desc:'절대적인 천마신공으로 천하를 무릎 꿇리는 십만대산 패자', spec:'최종공격 +48% · 치명피해 +55% · 기본흡혈 +3%', b:{atk:.48,crD:.55,vamp:.03}, sk:['흑염마도참','천마폭보','아수라멸세참','천마군림신공']},
-  {id:'hyeolgyo',name:'혈교',    col:'#dc2626', wpn:'blood',  desc:'적의 생혈을 빨아들여 불사신처럼 싸우는 진홍 마문', spec:'기본흡혈 +8% · 공격 +28% · 체력/방어 +35% · 보스 +45%', b:{atk:.28,vamp:.08,hp:.35,def:.35,boss:.45}, sk:['혈영참','흡성혈무','혈해수라옥','혈마만고독존']},
-  {id:'binggung',name:'북해빙궁',col:'#06b6d4', wpn:'spear',  desc:'만년한빙 냉기로 적의 움직임을 얼리고 창으로 꿰뚫는 빙궁', spec:'공격 +24% · 무공피해 +45% · 적둔화 +30% · 방어 +35%', b:{atk:.24,skDmg:.45,slow:.30,def:.35}, sk:['설화육출창','한빙결계','빙룡승천파','절대영도빙옥']},
-  {id:'gonryun',name:'곤륜파',   col:'#6366f1', wpn:'thunder',desc:'서역 영봉의 구천신뢰를 검 끝에 담아 심판하는 뇌전 선문', spec:'공격 +28% · 방어관통 +45% · 무공쿨감 +12% · 치피 +50%', b:{atk:.28,crD:.50,prc:.45,cdr:.12}, sk:['운룡구현','벽력섬전검','구천신뢰인','만뢰천벌강림']},
+  /* 🏯 v24 무림 12대 문파 초월 진기각성 밸런스 패치! (판타지·몬스터 진영 수치는 100% 유지, 무림 12문파 스탯 전면 상향 & 후반 내공심법 독립배율 적용!) */
+  {id:'jegal',  name:'제갈세가', col:'#a855f7', wpn:'fan',    desc:'기문팔괘 진법과 백우선으로 전장을 지배하는 천기 지략 명가', spec:'무공피해 +78% · 쿨감 +22% · 공격 +48% · 은자/수련 +45%', b:{atk:.48,cdr:.22,skDmg:.78,eco:.45,qi:.45}, sk:['팔괘기문진','동남풍소환','칠성속명등','와룡천기파']},
+  {id:'hwasan', name:'화산파',   col:'#f43f5e', wpn:'sword',  desc:'질풍 같은 자하매화검기로 급소를 꿰뚫는 정파 제일 검문', spec:'최종공격 +54% · 평타초식 +62% · 공속 +30% · 치피 +85% · 연격 +24%', b:{atk:.54,crD:.85,spd:.30,bAtk:.62,dbl:.24}, sk:['매화삼농','이십사수매화검','자하검기폭','암향표류절검']},
+  {id:'mudang', name:'무당파',   col:'#38bdf8', wpn:'taichi', desc:'유능제강의 태극신공으로 공방을 겸비한 도가 태산북두', spec:'방어력 +75% · 체력 +55% · 공격 +52% · 무공 +68% · 수련 +55%', b:{def:.75,hp:.55,atk:.52,skDmg:.68,qi:.55}, sk:['태극검원','양의무극진','진무칠절검','삼청만상귀원']},
+  {id:'sorim',  name:'소림사',   col:'#f59e0b', wpn:'staff',  desc:'금강불괴 호신강기와 여래신장으로 마도를 멸하는 천하무학 본산', spec:'방어력 +85% · 최대체력 +85% · 공격 +50% · 보스피해 +70%', b:{atk:.50,hp:.85,def:.85,boss:.70}, sk:['나한항마곤','대력금강장','사자후진언','여래신장강림']},
+  {id:'namgung',name:'남궁세가', col:'#eab308', wpn:'heavy',  desc:'패도적인 제왕중검과 창궁검기로 적의 갑주를 쪼개는 천하제일 검왕가', spec:'최종공격 +60% · 일섬피해 +78% · 방어관통 +62% · 보스 +52%', b:{atk:.60,prc:.62,ils:.78,boss:.52}, sk:['제왕일검','창궁벽력참','황룡패천검','천하무쌍제왕검']},
+  {id:'sacheon',name:'사천당가', col:'#22c55e', wpn:'dagger', desc:'보이지 않는 만천화우 독문비도로 초고속 연타를 퍼붓는 암기 세가', spec:'공속 +36% · 평타2연격 +36% · 평타초식 +58% · 공격 +46% · 관통 +48%', b:{atk:.46,spd:.36,dbl:.36,bAtk:.58,prc:.48}, sk:['독릉비도','추혼탈명표','만천화우','무영사신절기']},
+  {id:'moyong', name:'모용세가', col:'#ec4899', wpn:'twin',   desc:'유려한 연환쌍검과 두전성이 비기로 치명 일섬을 꽂는 강남 명문', spec:'일섬피해 +75% · 공격 +52% · 연격 +32% · 치피 +80% · 무공 +52%', b:{atk:.52,dbl:.32,crD:.80,ils:.75,skDmg:.52}, sk:['유성연환검','접무쌍검식','참룡유성우','두전성이진결']},
+  {id:'gaebang',name:'개방',     col:'#84cc16', wpn:'bamboo', desc:'취옥 타구봉과 항룡십팔장으로 천하 재화와 전장을 석권하는 대방파', spec:'은자획득 +65% · 일섬피해 +75% · 평타초식 +58% · 공격 +50% · 체력 +50%', b:{atk:.50,eco:.65,bAtk:.58,ils:.75,hp:.50}, sk:['타구봉법','취선광풍격','견룡재전','항룡십팔장']},
+  {id:'magyo',  name:'마교',     col:'#ef4444', wpn:'demonic',desc:'절대적인 천마군림신공으로 만계를 무릎 꿇리는 십만대산 절대패자', spec:'최종공격 +64% · 보스 +62% · 무공 +58% · 치피 +80% · 흡혈 +7%', b:{atk:.64,boss:.62,skDmg:.58,crD:.80,vamp:.07}, sk:['흑염마도참','천마폭보','아수라멸세참','천마군림신공']},
+  {id:'hyeolgyo',name:'혈교',    col:'#dc2626', wpn:'blood',  desc:'적의 생혈을 삼켜 불사불멸의 혈마진신으로 현현하는 진홍 마문', spec:'기본흡혈 +14% · 최종공격 +54% · 보스피해 +65% · 체력/방어 +60%', b:{atk:.54,vamp:.14,hp:.60,def:.60,boss:.65}, sk:['혈영참','흡성혈무','혈해수라옥','혈마만고독존']},
+  {id:'binggung',name:'북해빙궁',col:'#06b6d4', wpn:'spear',  desc:'만년한빙 절대영도로 적을 얼려 산산조각 내는 극북 빙설 신궁', spec:'무공피해 +80% · 적둔화 +40% · 공격 +52% · 방어 +60% · 쿨감 +16%', b:{atk:.52,skDmg:.80,slow:.40,def:.60,cdr:.16}, sk:['설화육출창','한빙결계','빙룡승천파','절대영도빙옥']},
+  {id:'gonryun',name:'곤륜파',   col:'#6366f1', wpn:'thunder',desc:'서역 영봉의 구천신뢰를 검 끝에 담아 천벌을 내리는 뇌전 선문', spec:'방어관통 +68% · 무공 +60% · 공격 +52% · 쿨감 +18% · 치피 +75%', b:{atk:.52,crD:.75,prc:.68,skDmg:.60,cdr:.18}, sk:['운룡구현','벽력섬전검','구천신뢰인','만뢰천벌강림']},
   /* 🏰 판타지 세계 6대 클래스 · 종족 진영 합류! (마법사·성기사·도적·하이엘프·드워프·드래곤나이트) */
   {id:'mage',   world:'fantasy', name:'대마법사',     col:'#3b82f6', wpn:'arcstaff',  desc:'9서클 대마법과 아케인 메테오로 전장을 초토화하는 마탑의 지배자', spec:'마법(무공)피해 +65% · 쿨감 +18% · 수련치 +35%', b:{atk:.30,skDmg:.65,cdr:.18,qi:.35}, sk:['파이어볼 연사','체인 라이트닝','아케인 블리자드','메테오 스웜']},
   {id:'knight', world:'fantasy', name:'성기사단',     col:'#facc15', wpn:'holysword', desc:'신성한 오러블레이드와 이지스 방패로 드래곤에 맞서는 왕국 수호기사', spec:'방어력 +60% · 체력 +55% · 공격 +36% · 보스 +45%', b:{atk:.36,def:.60,hp:.55,boss:.45}, sk:['홀리 슬래시','이지스 성광방패','오러 블레이드','엑스칼리버 심판']},
@@ -1079,6 +1080,7 @@ function loadGame(){
 function saveGame(){ G.ts = Date.now(); sSet(SAVE_KEY, JSON.stringify(G)); }
 
 function getSect(id){ return SECTS.find(s=>s.id===(id||G.sect)) || SECTS[0]; }
+function isMurimSect(sec){ const s = sec || getSect(); return !s.world || s.world === 'murim'; }
 function heroTitle(){ return getSect().name + ' ' + ((G.name||'').trim()||'손찬호'); }
 function wpnMeta(sectId){ return WPN_META[getSect(sectId).wpn] || WPN_META.sword; }
 function slotIcon(sl){ return sl.id==='wpn' ? wpnMeta().ic : sl.ic; }
@@ -1396,20 +1398,23 @@ function getSlotNowNextText(slotId){
 
 function getBeastNowNextText(idx){
   const lv = G.bst[idx] || 0;
-  const synMul = getSynMul();
+  const mRes = isMurimSect() ? 1.25 : 1;
+  const synMul = getSynMul() * mRes;
   const b = BEASTS[idx];
   if(idx === 4){
     const curE = Math.round(lv * 10 * synMul), nxtE = Math.round((lv+1) * 10 * synMul);
     const curG = Math.round(lv * 4 * synMul),  nxtG = Math.round((lv+1) * 4 * synMul);
-    return '현재 효과: 은자·수련 +'+curE+'%, 영석 +'+curG+'% ▶ Lv.'+(lv+1)+': 은자·수련 +'+nxtE+'%, 영석 +'+nxtG+'%';
+    return '현재 효과: 은자·수련 +'+fmt(curE)+'%, 영석 +'+fmt(curG)+'% ▶ Lv.'+(lv+1)+': 은자·수련 +'+fmt(nxtE)+'%, 영석 +'+fmt(nxtG)+'%';
   }
   const curP = Math.round(lv * b.pct * synMul);
   const nxtP = Math.round((lv + 1) * b.pct * synMul);
-  return '현재 효과: '+b.unit+' +'+curP+'% ▶ Lv.'+(lv+1)+' 육성 시 +'+nxtP+'%';
+  return '현재 효과: '+b.unit+' +'+fmt(curP)+'% ▶ Lv.'+(lv+1)+' 육성 시 +'+fmt(nxtP)+'%';
 }
 
 function calcStats(){
   const s = getSect(), sb = s.b || {};
+  const isMurim = isMurimSect(s);
+  const mBstRes = isMurim ? 1.25 : 1;
   const synMul = getSynMul();
   const wD = calcSlotDetail('wpn', G.eq.wpn, G.slotEnh.wpn||0);
   const aD = calcSlotDetail('arm', G.eq.arm, G.slotEnh.arm||0);
@@ -1440,12 +1445,12 @@ function calcStats(){
   const faDrgAll= 1 + (fa[4]||0) * 0.12 * synMul;
   const faDrgEco= (fa[4]||0) * 0.08 * synMul;
 
-  const bstAtk = (1 + (G.bst[0]||0) * 0.12 * synMul) * faDrgAll * faDwarf;
-  const bstCrD = (G.bst[1]||0) * 0.22 * synMul;
-  const bstSk  = ((G.bst[2]||0) * 0.18 + (fa[2]||0) * 0.18) * synMul;
-  const bstDefHp = (1 + (G.bst[3]||0) * 0.18 * synMul) * faDrgAll * faDwarf;
-  const bstEco = (G.bst[4]||0) * 0.10 * synMul + faDrgEco;
-  const bstGem = (G.bst[4]||0) * 0.04 * synMul + faDrgEco * 0.5;
+  const bstAtk = (1 + (G.bst[0]||0) * 0.12 * synMul * mBstRes) * faDrgAll * faDwarf;
+  const bstCrD = (G.bst[1]||0) * 0.22 * synMul * mBstRes;
+  const bstSk  = ((G.bst[2]||0) * 0.18 * mBstRes + (fa[2]||0) * 0.18) * synMul;
+  const bstDefHp = (1 + (G.bst[3]||0) * 0.18 * synMul * mBstRes) * faDrgAll * faDwarf;
+  const bstEco = (G.bst[4]||0) * 0.10 * synMul * mBstRes + faDrgEco;
+  const bstGem = (G.bst[4]||0) * 0.04 * synMul * mBstRes + faDrgEco * 0.5;
 
   const cs = calcCostumeBonuses();
   const hr = calcHighRebirthBonuses();
@@ -1454,29 +1459,37 @@ function calcStats(){
   const def4Mul = (hasHidden('h1200') ? 1.5 : 1) * (hasHidden('h7500') ? 1.8 : 1) * hr.defHpMul;
   const wealthMul = (hasHidden('h3600') ? 1.6 : 1) * (hasHidden('h8500') ? 1.8 : 1) * hr.wealthMul;
 
-  const atk = safeFin(Math.max(1, Math.floor(baseAtk * eqv.wpn * rlmMul * twMul * rbMul * bstAtk * (1 + (sb.atk||0) + cs.atk) * genMul * hr.atkMul)), 1e285);
-  const hp  = safeFin(Math.max(60, Math.floor(baseHp * eqv.arm * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.hp||0) + cs.hp) * hp9Mul * genMul)), 1e285);
-  const def = safeFin(Math.max(5, Math.floor(baseDef * eqv.arm * (1 + Math.min(1e18, eqv.hlmDef)) * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.def||0) + cs.def) * def4Mul * genMul)), 1e285);
+  // 무림 12문파 내공심법: 기본 합연산 + 후반 코스튬 희석 방지용 독립 심법 배율! (판타지·몬스터는 기존 수식 100% 그대로 유지)
+  const mCoreAtk = isMurim ? (1.12 * (1 + (sb.atk||0) * 0.45)) : 1;
+  const mCoreHp  = isMurim ? (1.12 * (1 + (sb.hp||0)  * 0.50)) : 1;
+  const mCoreDef = isMurim ? (1.12 * (1 + (sb.def||0) * 0.50)) : 1;
+
+  const atk = safeFin(Math.max(1, Math.floor(baseAtk * eqv.wpn * rlmMul * twMul * rbMul * bstAtk * (1 + (sb.atk||0) + cs.atk) * mCoreAtk * genMul * hr.atkMul)), 1e285);
+  const hp  = safeFin(Math.max(60, Math.floor(baseHp * eqv.arm * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.hp||0) + cs.hp) * mCoreHp * hp9Mul * genMul)), 1e285);
+  const def = safeFin(Math.max(5, Math.floor(baseDef * eqv.arm * (1 + Math.min(1e18, eqv.hlmDef)) * rlmMul * twMul * rbMul * bstDefHp * (1 + (sb.def||0) + cs.def) * mCoreDef * def4Mul * genMul)), 1e285);
 
   const crR = Math.min(100, 5 + (G.upg.crR||0) * 0.5);
-  const crD = 1.5 + (G.upg.crD||0)*0.06 + eqv.hlmCr + bstCrD + G.rebirth*0.025 + (sb.crD||0) + cs.crD + (hasHidden('h13000') ? 3.5 : 0) + hr.crD;
+  const rawCrD = 1.5 + (G.upg.crD||0)*0.06 + eqv.hlmCr + bstCrD + G.rebirth*0.025 + (sb.crD||0) + cs.crD + (hasHidden('h13000') ? 3.5 : 0) + hr.crD;
+  const crD = isMurim ? rawCrD * (1 + (sb.crD||0) * 0.22) : rawCrD;
 
   const baseSpdCap = hasHidden('h8000') ? 8.2 : (hasHidden('h3300') ? 6.8 : 5.5);
-  const spdCap = Math.max(baseSpdCap, hr.spdCap || 0);
+  const spdCap = Math.max(baseSpdCap, hr.spdCap || 0) + (isMurim ? 0.4 : 0);
   const spdBonus = (hasHidden('h3300') ? 0.25 : 0) + (hasHidden('h8000') ? 0.30 : 0) + cs.spd + hr.spd + Math.min(1.2, faElf * 0.25);
-  const spd = Math.min(spdCap, (1.18 + (G.upg.spd||0)*0.025) * (1 + eqv.sho + (sb.spd||0) + spdBonus));
+  const spd = Math.min(spdCap, (1.18 + (G.upg.spd||0)*0.025) * (1 + eqv.sho + (sb.spd||0) + spdBonus) * (isMurim ? 1.05 : 1));
 
-  const prc = (G.upg.prc||0)*0.016 + eqv.rng*0.5 + (sb.prc||0) + cs.prc + faOrc*0.5 + (hasHidden('h5100') ? 0.60 : 0) + hr.prc;
-  const bossDmg = (1 + eqv.rng + G.rebirth*0.02 + (sb.boss||0) + cs.boss + faOrc) * (hasHidden('h5100') ? 1.8 : 1) * (hasHidden('h13000') ? 2.0 : 1) * hr.bossMul;
-  const skDmg = (1 + bstSk + (sb.skDmg||0) + cs.skDmg) * (hasHidden('h10500') ? 2.2 : 1) * cs.skMul * hr.skMul;
-  const cdrCap = Math.max(hasHidden('h10500') ? 0.72 : 0.60, hr.cdrCap || 0);
-  const cdr = Math.min(cdrCap, (sb.cdr||0) + cs.cdr + (hasHidden('h10500') ? 0.15 : 0) + hr.cdr);
-  const dblCap = Math.max(0.88, hr.dblCap || 0);
+  const rawPrc = (G.upg.prc||0)*0.016 + eqv.rng*0.5 + (sb.prc||0) + cs.prc + faOrc*0.5 + (hasHidden('h5100') ? 0.60 : 0) + hr.prc;
+  const prc = isMurim ? rawPrc * (1 + (sb.prc||0) * 0.28) : rawPrc;
+  const bossDmg = (1 + eqv.rng + G.rebirth*0.02 + (sb.boss||0) + cs.boss + faOrc) * (isMurim ? (1.08 * (1 + (sb.boss||0) * 0.35)) : 1) * (hasHidden('h5100') ? 1.8 : 1) * (hasHidden('h13000') ? 2.0 : 1) * hr.bossMul;
+  const skDmg = (1 + bstSk + (sb.skDmg||0) + cs.skDmg) * (isMurim ? (1.20 * (1 + (sb.skDmg||0) * 0.55)) : 1) * (hasHidden('h10500') ? 2.2 : 1) * cs.skMul * hr.skMul;
+  const cdrCap = Math.min(0.86, Math.max(hasHidden('h10500') ? 0.72 : 0.60, hr.cdrCap || 0) + (isMurim ? 0.04 : 0));
+  const cdr = Math.min(cdrCap, (sb.cdr||0) + cs.cdr + (hasHidden('h10500') ? 0.15 : 0) + hr.cdr + (isMurim ? 0.03 : 0));
+  const dblCap = Math.min(0.94, Math.max(0.88, hr.dblCap || 0) + (isMurim ? 0.04 : 0));
   const dblChance = Math.min(dblCap, 0.16 + eqv.sho*0.6 + (sb.dbl||0) + cs.dbl + (hasHidden('h3300') ? 0.20 : 0) + hr.dbl);
 
   const totalSkLv = (G.sk[0]||0)+(G.sk[1]||0)+(G.sk[2]||0)+(G.sk[3]||0);
   const basicMul = (2.40 + Math.floor(G.upg.atk / 18)*0.24 + G.rlm*0.075 + totalSkLv*0.085)
     * (1 + (sb.bAtk||0) + cs.bAtk + faElf)
+    * (isMurim ? (1.15 * (1 + (sb.bAtk||0) * 0.40)) : 1)
     * cs.bMul
     * (hasHidden('h1500') ? 1.6 : 1)
     * (hasHidden('h6000') ? 1.35 : 1)
@@ -1484,10 +1497,10 @@ function calcStats(){
     * (hasHidden('h14500') ? 2.2 : 1)
     * hr.bMul;
 
-  const ilseomMul = (1 + (sb.ils||0)) * (hasHidden('h3000') ? 2.0 : 1) * (hasHidden('h9000') ? 2.2 : 1) * cs.ilsMul * hr.ilsMul;
+  const ilseomMul = (1 + (sb.ils||0)) * (isMurim ? 1.25 : 1) * (hasHidden('h3000') ? 2.0 : 1) * (hasHidden('h9000') ? 2.2 : 1) * cs.ilsMul * hr.ilsMul;
   const vamp = (sb.vamp||0) + cs.vamp + (hasHidden('h300') ? 0.08 : 0) + (hasHidden('h4500') ? 0.05 : 0) + (hasHidden('h11000') ? 0.08 : 0) + hr.vamp;
-  const ecoMul = (1 + eqv.amu + bstEco + G.rlm*0.04 + G.rebirth*0.02 + (sb.eco||0) + cs.eco) * wealthMul;
-  const qiMul  = (1 + eqv.amu + bstEco + faMage*0.6 + G.rlm*0.04 + G.rebirth*0.02 + (sb.qi||0) + cs.qi + (hasHidden('h2400')?0.5:0)) * wealthMul * (hasHidden('h13500') ? 2.0 : 1) * hr.qiMul;
+  const ecoMul = (1 + eqv.amu + bstEco + G.rlm*0.04 + G.rebirth*0.02 + (sb.eco||0) + cs.eco) * (isMurim ? (1.10 * (1 + (sb.eco||0) * 0.45)) : 1) * wealthMul;
+  const qiMul  = (1 + eqv.amu + bstEco + faMage*0.6 + G.rlm*0.04 + G.rebirth*0.02 + (sb.qi||0) + cs.qi + (hasHidden('h2400')?0.5:0)) * (isMurim ? (1.15 * (1 + (sb.qi||0) * 0.45)) : 1) * wealthMul * (hasHidden('h13500') ? 2.0 : 1) * hr.qiMul;
   const gemMul = 2.0 * (1 + eqv.amuGem + bstGem + G.rebirth*0.008 + cs.gem) * wealthMul;
 
   const refEnemyAtk = stageEnemyAtk(G.stg, false);
@@ -1509,7 +1522,8 @@ function calcStats(){
   const prFactor = 1 + Math.min(1e12, prc * 0.35);
   const bsFactor = Math.min(1e15, bossDmg);
   const bmFactor = Math.min(1e15, basicMul);
-  const rawCp = atk * bmFactor * 0.45 * crFactor * spd * prFactor * bsFactor + hp * 0.25 + def * 1.4 + soulEffAtk * 1.5;
+  const mSkCp = isMurim ? (1 + (sb.skDmg||0)*0.40 + (sb.cdr||0)*0.55 + (sb.def||0)*0.18 + (sb.vamp||0)*1.2) : 1;
+  const rawCp = atk * bmFactor * 0.45 * crFactor * spd * prFactor * bsFactor * mSkCp + hp * 0.25 + def * 1.4 + soulEffAtk * 1.5;
   const cp = safeFin(Math.floor(rawCp), SAFE_MAX_VAL);
   const tamedGem = gemMul <= 1e6 ? gemMul : (1e6 * Math.pow(gemMul / 1e6, 0.55));
   const sEco = safeFin(ecoMul, 1e120), sQi = safeFin(qiMul, 1e180), sGem = safeFin(tamedGem, 1e42);
@@ -3216,7 +3230,7 @@ function renderPanel(){
       h += '<div class="sec-hd"><span class="sec-ti">📜 '+s.name+' 4대 기본 비기</span><div class="mul-grp">'
         + [1,10,100,0].map(m=>'<button class="mbtn'+(skBuyMul===m?' on':'')+'" onclick="setSkBuyMul('+m+')">'+(m===0?'MAX':'x'+m)+'</button>').join('')
         + '</div></div>';
-      h += '<div style="font-size:10px;color:#6ee7b7;margin:-2px 0 4px">✨ 비기 레벨 합계(현재 Lv.'+totSkLv+')에 비례해 평타 초식 배율 동반 상승!</div>';
+      h += '<div style="font-size:10px;color:#6ee7b7;margin:-2px 0 4px">✨ 비기 레벨 합계(현재 Lv.'+totSkLv+')에 비례해 평타 초식 배율 동반 상승!'+(isMurimSect(s)?'<br><span style="color:#fde047">🏯 [정통 무림 진기각성 ON] 12문파 스탯 상향 · 내공심법 독립배율 · 오대신수 공명 x1.25!</span>':'')+'</div>';
       h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px">'
         + '<button class="wide-btn" style="margin:0" onclick="upgAllSkillsEven()">⚡ 4대 비기 균등 올인강화</button>'
         + '<button class="wide-btn" style="margin:0;background:linear-gradient(180deg,#0f766e,#115e59);border-color:#2dd4bf" onclick="upgAllSkillsMaxSeq()">🔥 1~4초식 일괄 최대강화</button>'
@@ -3522,7 +3536,7 @@ function renderPanel(){
         + (alchPlan.bought>0 ? ('⚡ 보유 은자 전액 올인 연성 (즉시 +'+fmt(alchPlan.bought)+'회 연성!)') : ('💰 은자 부족 (1회 필요: 💰'+fmt(alchCost)+')'))
         + '</button></div>';
 
-      h += '<div class="sec-hd"><span class="sec-ti">🐉 무림 오대 신수 계약</span><button class="mbtn on" onclick="upgAllBeastsEven()">⚡ 신수 다이아 균등육성</button></div>';
+      h += '<div class="sec-hd"><span class="sec-ti">🐉 무림 오대 신수 계약 '+(isMurimSect(s)?'<span style="font-size:9.5px;color:#4ade80;font-weight:800">(🏯무림공명 x1.25 적용!)</span>':'')+'</span><button class="mbtn on" onclick="upgAllBeastsEven()">⚡ 신수 다이아 균등육성</button></div>';
       BEASTS.forEach((b, idx)=>{
         const lv = G.bst[idx] || 0;
         const cost = safeExpCost(b.base, b.mul, lv, 420);
@@ -3798,6 +3812,7 @@ function openInfoModal(){
     + '• 생명력 흡혈: <b>'+Math.floor(S.vamp*100)+'%</b> / 무공 쿨감: <b>'+Math.floor(S.cdr*100)+'%</b><br>'
     + '• 은자 배율: <b>x'+fmtDec(S.ecoMul)+'</b> / 수련치: <b>x'+fmtDec(S.qiMul)+'</b> / 영석(2배 적용): <b style="color:#38bdf8">x'+fmtDec(S.gemMul)+'</b><br>'
     + '• 👘 장착 코스튬: <b style="color:#facc15">'+getCostume(G.eqCos).nm+'</b> (보유 '+S.cs.ownCnt+'/'+COSTUMES.length+' · 세트 x'+fmtDec(S.cs.setBonus)+')<br>'
+    + (isMurimSect() ? '• 🏯 문파 진영 보정: <b style="color:#4ade80">정통 무림 진기각성 ON (내공심법 독립배율 · 신수 x1.25)</b><br>' : '')
     + '• 👻 전생영혼 화력: <b style="color:#7dd3fc">'+fmt(S.soulEffAtk)+'</b></div>');
 }
 
@@ -3919,7 +3934,7 @@ function updateSectPvText(){
   const nm = (document.getElementById('sectNameInp').value || '').trim() || '손찬호';
   document.getElementById('sectPvBadge').textContent = s.name + ' ' + nm;
   document.getElementById('sectPvDesc').textContent = s.desc;
-  document.getElementById('sectPvSpec').textContent = '전용병기: ' + WPN_META[s.wpn].ic + ' ' + WPN_META[s.wpn].pf[5] + ' · ' + s.spec;
+  document.getElementById('sectPvSpec').textContent = '전용병기: ' + WPN_META[s.wpn].ic + ' ' + WPN_META[s.wpn].pf[5] + ' · ' + s.spec + (isMurimSect(s) ? ' · [🏯무림 진기각성: 독립심법+신수x1.25]' : '');
 }
 function confirmSectChoice(){
   if(G.started && !G.pendingSectChange && sectModalMode !== 'rebirth'){
