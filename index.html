@@ -2778,17 +2778,68 @@ function updateDungeonCdUI(){
   }
 }
 
+const MAX_MIND_TOWER = 10000;
+function mindTowerReqCp(tw){
+  const f = Math.max(1, Math.floor(Number(tw)||1));
+  if(f > MAX_MIND_TOWER) return Infinity;
+  if(f <= 800) return Math.floor(180 * Math.pow(1.42, f - 1));
+  const b800 = 180 * Math.pow(1.42, 799);
+  const raw = b800 * Math.pow(1.045, f - 800);
+  return (!isFinite(raw) || raw > SAFE_MAX_VAL) ? SAFE_MAX_VAL : Math.floor(raw);
+}
+function calcTowerFloorGem(tw, S){
+  const wMul = Math.min(1e18, (hasHidden('h3600') ? 1.6 : 1) * (hasHidden('h8500') ? 1.8 : 1) * ((S.hr && S.hr.wealthMul) || 1));
+  return safeFin(Math.floor((80 + tw * 25) * 2 * wMul), 1e32);
+}
+function previewClearableTower(S){
+  let tw = Math.max(1, G.tower || 1);
+  if(tw > MAX_MIND_TOWER) return 0;
+  const baseTwMul = 1 + (tw - 1) * 0.08;
+  let cnt = 0;
+  while(tw <= MAX_MIND_TOWER && cnt < MAX_MIND_TOWER){
+    const estCp = safeFin(S.cp * ((1 + (tw - 1) * 0.08) / baseTwMul), SAFE_MAX_VAL);
+    const req = mindTowerReqCp(tw);
+    if(estCp < req) break;
+    tw++; cnt++;
+  }
+  return cnt;
+}
 function challengeMindTower(){
+  if(G.tower > MAX_MIND_TOWER){ toast('🗼 이미 심마탑 최종 정점(10,000층)을 정복했습니다!'); return; }
   const S = calcStats();
-  const reqCp = safeExpCost(180, 1.42, G.tower - 1, 800);
+  const reqCp = mindTowerReqCp(G.tower);
   if(S.cp < reqCp){
     toast('⚔ 전투력이 부족합니다! (권장 전투력: '+fmt(reqCp)+')');
     return;
   }
-  // 9번 패치: 심마탑 영석 보상 2배 상향!
-  const gemRw = Math.floor((80 + G.tower * 25) * 2 * (hasHidden('h3600') ? 1.6 : 1) * (hasHidden('h8500') ? 1.8 : 1) * ((S.hr && S.hr.wealthMul) || 1));
-  G.gem += gemRw; G.tower++;
+  const gemRw = calcTowerFloorGem(G.tower, S);
+  G.gem = safeAdd(G.gem, gemRw);
+  G.tower++;
+  B.hMax = calcStats().hp;
   toast('🗼 심마탑 '+(G.tower-1)+'층 정복! 영석 +'+fmt(gemRw)+' & 영구 공·방·체 +8%!');
+  saveGame(); updateHeaderUI(); renderPanel();
+}
+function challengeMindTowerAll(){
+  if(G.tower > MAX_MIND_TOWER){ toast('🗼 이미 심마탑 최종 정점(10,000층)을 정복했습니다!'); return; }
+  const S = calcStats();
+  const startTw = Math.max(1, G.tower || 1);
+  const baseTwMul = 1 + (startTw - 1) * 0.08;
+  let climbed = 0, totalGem = 0;
+  while(G.tower <= MAX_MIND_TOWER && climbed < MAX_MIND_TOWER){
+    const estCp = safeFin(S.cp * ((1 + (G.tower - 1) * 0.08) / baseTwMul), SAFE_MAX_VAL);
+    const req = mindTowerReqCp(G.tower);
+    if(estCp < req) break;
+    totalGem = safeAdd(totalGem, calcTowerFloorGem(G.tower, S));
+    G.tower++;
+    climbed++;
+  }
+  if(climbed <= 0){
+    toast('⚔ 전투력이 부족합니다! ('+G.tower+'층 권장 전투력: '+fmt(mindTowerReqCp(G.tower))+')');
+    return;
+  }
+  G.gem = safeAdd(G.gem, totalGem);
+  B.hMax = calcStats().hp;
+  toast('🗼 심마탑 일괄 등반 대성공! (+'+fmt(climbed)+'층 돌파 ▶ 현재 '+G.tower+'층 · 💎+'+fmt(totalGem)+' · 공방체 +'+(climbed*8)+'%!)');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
@@ -3396,12 +3447,16 @@ function renderPanel(){
       const now = Date.now();
       const gCd = Math.max(0, Math.ceil(((G.dngCd.gld||0) - now)/1000));
       const mCd = Math.max(0, Math.ceil(((G.dngCd.gem||0) - now)/1000));
-      const twReq = safeExpCost(180, 1.42, G.tower - 1, 800);
+      const twReq = mindTowerReqCp(G.tower);
+      const twClearable = previewClearableTower(S);
       const alchCost = Math.floor(stageGold(G.maxStg) * 18 * Math.pow(1.08, Math.min(80, G.alchCnt||0)));
 
-      h += '<div class="card"><div class="urow"><div class="uinfo"><div class="uname">🗼 심마탑 도전 <span class="ulv">현재 '+G.tower+'층</span></div>'
-        + '<div class="udesc">권장 전투력: '+fmt(twReq)+' · 돌파 시 영구 공·방·체 +8% & 영석(x2) 보상</div></div>'
-        + '<button class="ubtn qi" onclick="challengeMindTower()">도전하기</button></div></div>';
+      h += '<div class="card" style="border-color:#a855f7"><div class="urow"><div class="uinfo"><div class="uname">🗼 심마탑 도전 <span class="ulv">'+(G.tower>MAX_MIND_TOWER ? '👑 10,000층 정복완료' : ('현재 '+G.tower+'층 (영구 공방체 +'+fmt((G.tower-1)*8)+'%)'))+'</span></div>'
+        + '<div class="udesc">'+(G.tower>MAX_MIND_TOWER ? '심마탑 최종 10,000층 정점에 도달했습니다!' : ('권장 전투력: <b style="color:#fde047">'+fmt(twReq)+'</b> · 층당 영구 공·방·체 +8% & 영석(x2) 보상'))+'</div></div>'
+        + '<button class="ubtn qi" '+(G.tower>MAX_MIND_TOWER?'disabled':'')+' onclick="challengeMindTower()">1층 도전</button></div>'
+        + '<button class="wide-btn" style="margin-top:6px;padding:7px 8px;background:linear-gradient(135deg,#6d28d9,#db2777);color:#fff;border-color:#f0abfc" '+(twClearable<=0?'disabled':'')+' onclick="challengeMindTowerAll()">'
+        + (G.tower>MAX_MIND_TOWER ? '👑 심마탑 10,000층 완전 정복!' : (twClearable>0 ? ('⚡ 심마탑 한방에 최상층 일괄 등반 (즉시 +'+fmt(twClearable)+'층 돌파!)') : '⚔ 일괄 등반 대기 (권장 전투력 도달 시 활성화)'))
+        + '</button></div>';
 
       h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
         + '<div class="card"><div class="uname">💰 황금전장</div><div class="udesc">쿨타임 30초</div>'
