@@ -2759,13 +2759,27 @@ function executeRebirth(reselectSect){
 }
 
 /* 비경 · 천기전당 · 심마탑 · 천기연성 · 오대영수 (9번 패치: 모든 영석 획득 2배!) */
+function calcGemExchangeRate100(S){
+  const st = S || calcStats();
+  return safeFin(Math.max(2500, Math.floor(stageGold(G.maxStg) * 65 * st.ecoMul)), SAFE_MAX_VAL);
+}
 function exchangeGemToGold(gems){
   if(G.gem < gems){ toast('💎 영석이 부족합니다!'); return; }
-  const S = calcStats();
-  const ratePer100 = Math.max(2500, Math.floor(stageGold(G.maxStg) * 65 * S.ecoMul));
-  const gain = Math.floor(ratePer100 * (gems / 100));
-  G.gem = Math.max(0, safeFin(G.gem,0) - gems); G.gld = safeAdd(G.gld, gain);
-  toast('💱 영석 '+fmt(gems)+'개 ▶ 은자 '+fmt(gain)+' 환전 완료!');
+  const ratePer100 = calcGemExchangeRate100();
+  const gain = safeFin(Math.max(1, Math.floor(ratePer100 * (gems / 100))), SAFE_MAX_VAL);
+  G.gem = Math.max(0, safeFin(G.gem, 0) - gems);
+  G.gld = safeAdd(G.gld, gain);
+  toast('💱 영석 '+fmt(gems)+'개 ▶ 은자 +'+fmt(gain)+' 환전 완료!');
+  saveGame(); updateHeaderUI(); renderPanel();
+}
+function exchangeAllGemToGold(){
+  const allGems = Math.floor(safeFin(G.gem, 0));
+  if(allGems <= 0){ toast('💎 환전할 영석(다이아)이 없습니다!'); return; }
+  const ratePer100 = calcGemExchangeRate100();
+  const gain = safeFin(Math.max(1, Math.floor(ratePer100 * (allGems / 100))), SAFE_MAX_VAL);
+  G.gem = 0;
+  G.gld = safeAdd(G.gld, gain);
+  toast('💱 보유 다야 전액 환전 완료! (💎'+fmt(allGems)+' ▶ 💰+'+fmt(gain)+')');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
@@ -3506,14 +3520,18 @@ function renderPanel(){
     }
 
     else if(curTab === 'dungeon'){
-      const rate100 = Math.max(2500, Math.floor(stageGold(G.maxStg) * 65 * S.ecoMul));
+      const rate100 = calcGemExchangeRate100(S);
+      const curAllGem = Math.floor(safeFin(G.gem, 0));
+      const allExGain = curAllGem > 0 ? safeFin(Math.max(1, Math.floor(rate100 * (curAllGem / 100))), SAFE_MAX_VAL) : 0;
+      const gain10k   = safeFin(rate100 * 100, SAFE_MAX_VAL);
       h += '<div class="card" style="border-color:#eab308">'
         + '<div class="sec-hd"><span class="sec-ti">💱 천기전당 (영석 ▶ 은자 환전소)</span><span class="ulv">최고 '+G.maxStg+'관문 시세</span></div>'
         + '<div class="udesc">💎100 당 💰<b style="color:#fde047">'+fmt(rate100)+'</b> 즉시 환전</div>'
-        + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:7px">'
-        + '<button class="ubtn" onclick="exchangeGemToGold(100)">💎100 환전<br>💰+'+fmt(rate100)+'</button>'
-        + '<button class="ubtn" onclick="exchangeGemToGold(1000)">💎1,000 환전<br>💰+'+fmt(rate100*10)+'</button>'
-        + '<button class="ubtn" onclick="exchangeGemToGold(10000)">💎1만 환전<br>💰+'+fmt(rate100*100)+'</button></div></div>';
+        + '<div style="display:grid;grid-template-columns:1fr 1.45fr;gap:6px;margin-top:7px">'
+        + '<button class="ubtn" '+(curAllGem<10000?'disabled':'')+' onclick="exchangeGemToGold(10000)">💎1만 환전<br>💰+'+fmt(gain10k)+'</button>'
+        + '<button class="ubtn" style="background:linear-gradient(135deg,#d97706,#eab308);color:#0f172a;border-color:#fef08a;font-weight:900" '+(curAllGem<=0?'disabled':'')+' onclick="exchangeAllGemToGold()">'
+        + (curAllGem>0 ? ('⚡ 보유 다야 전액 환전 (💎'+fmt(curAllGem)+')<br>💰+'+fmt(allExGain)) : '⚡ 보유 다야 전액 환전<br>💎 보유 다야 없음')
+        + '</button></div></div>';
 
       const now = Date.now();
       const gCd = Math.max(0, Math.ceil(((G.dngCd.gld||0) - now)/1000));
