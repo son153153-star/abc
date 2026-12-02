@@ -2843,16 +2843,66 @@ function challengeMindTowerAll(){
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
+function alchemyCostAt(cnt){
+  return safeFin(Math.max(100, Math.floor(stageGold(G.maxStg) * 18 * Math.pow(1.08, Math.min(80, cnt||0)))), SAFE_MAX_VAL);
+}
+function calcAlchemyAllPlan(){
+  let rem = safeFin(G.gld, 0);
+  let cnt = Math.max(0, G.alchCnt || 0);
+  const firstCost = alchemyCostAt(cnt);
+  if(rem < firstCost || firstCost <= 0) return {bought: 0, bonusFrac: 0, remGld: rem};
+  let bought = 0;
+  // 0~79회 구간은 최대 80회만 단계별 차감
+  while(cnt < 80){
+    const c = alchemyCostAt(cnt);
+    if(rem < c) break;
+    rem -= c;
+    cnt++;
+    bought++;
+  }
+  // 80회 이후 고정 단가 구간은 O(1) 즉시 나눗셈으로 수경~무한대 은자도 0.0001초 만에 전액 올인!
+  if(cnt >= 80){
+    const unitC = alchemyCostAt(80);
+    if(unitC > 0 && rem >= unitC){
+      const bulk = safeFin(Math.floor(rem / unitC), 1e280);
+      if(bulk > 0){
+        bought = safeAdd(bought, bulk);
+        rem = (rem / unitC >= 1e14) ? 0 : Math.max(0, rem - bulk * unitC);
+      }
+    }
+  }
+  const nextC = alchemyCostAt(Math.min(80, cnt));
+  const bonusFrac = (rem > 0 && nextC > 0) ? Math.min(0.9999, Math.max(0, rem / nextC)) : 0;
+  return {bought, bonusFrac, remGld: 0};
+}
 function runAlchemy(){
-  const cost = Math.floor(stageGold(G.maxStg) * 18 * Math.pow(1.08, Math.min(80, G.alchCnt||0)));
+  const cost = alchemyCostAt(G.alchCnt || 0);
   if(G.gld < cost){ toast('💰 은자가 부족합니다!'); return; }
-  G.gld -= cost; G.alchCnt = (G.alchCnt||0) + 1;
+  G.gld = Math.max(0, G.gld - cost);
+  G.alchCnt = safeAdd(G.alchCnt || 0, 1);
   const S = calcStats();
-  // 9번 패치: 천기연성소 영석 획득량도 S.gemMul(2배 기본 내장) 적용!
-  const gemG = Math.floor((50 + stageGemUnit(G.maxStg, true) * 3.2) * S.gemMul);
-  const qiG  = Math.floor(stageQi(G.maxStg) * 38 * S.qiMul);
-  G.gem += gemG; G.qi += qiG;
+  const gemG = safeFin(Math.floor((50 + stageGemUnit(G.maxStg, true) * 3.2) * S.gemMul), 1e45);
+  const qiG  = safeFin(Math.floor(stageQi(G.maxStg) * 38 * S.qiMul), SAFE_MAX_VAL);
+  G.gem = safeAdd(G.gem, gemG);
+  G.qi  = safeAdd(G.qi, qiG);
   toast('⚗️ 천기연성 대성공! 💎+'+fmt(gemG)+' · ☯+'+fmt(qiG));
+  saveGame(); updateHeaderUI(); renderPanel();
+}
+function runAlchemyAll(){
+  const plan = calcAlchemyAllPlan();
+  if(plan.bought <= 0){ toast('💰 은자가 부족합니다! (1회 연성 비용: 💰'+fmt(alchemyCostAt(G.alchCnt||0))+')'); return; }
+  G.gld = plan.remGld;
+  G.alchCnt = safeAdd(G.alchCnt || 0, plan.bought);
+  const S = calcStats();
+  const unitGem = safeFin((50 + stageGemUnit(G.maxStg, true) * 3.2) * S.gemMul, 1e42);
+  const unitQi  = safeFin(stageQi(G.maxStg) * 38 * S.qiMul, SAFE_MAX_VAL);
+  const totalMult = safeAdd(plan.bought, plan.bonusFrac || 0);
+  const effGemMult = totalMult <= 50000 ? totalMult : (50000 * Math.pow(totalMult / 50000, 0.55));
+  const totalGem = safeFin(Math.max(1, Math.floor(unitGem * effGemMult)), 1e52);
+  const totalQi  = safeFin(Math.max(1, Math.floor(unitQi * totalMult)), SAFE_MAX_VAL);
+  G.gem = safeAdd(G.gem, totalGem);
+  G.qi  = safeAdd(G.qi, totalQi);
+  toast('⚗️ 보유 은자 전액 올인 연성 완료! (+'+fmt(plan.bought)+'회 ▶ 💎+'+fmt(totalGem)+' · ☯+'+fmt(totalQi)+')');
   saveGame(); updateHeaderUI(); renderPanel();
 }
 
@@ -3449,7 +3499,8 @@ function renderPanel(){
       const mCd = Math.max(0, Math.ceil(((G.dngCd.gem||0) - now)/1000));
       const twReq = mindTowerReqCp(G.tower);
       const twClearable = previewClearableTower(S);
-      const alchCost = Math.floor(stageGold(G.maxStg) * 18 * Math.pow(1.08, Math.min(80, G.alchCnt||0)));
+      const alchCost = alchemyCostAt(G.alchCnt||0);
+      const alchPlan = calcAlchemyAllPlan();
 
       h += '<div class="card" style="border-color:#a855f7"><div class="urow"><div class="uinfo"><div class="uname">🗼 심마탑 도전 <span class="ulv">'+(G.tower>MAX_MIND_TOWER ? '👑 10,000층 정복완료' : ('현재 '+G.tower+'층 (영구 공방체 +'+fmt((G.tower-1)*8)+'%)'))+'</span></div>'
         + '<div class="udesc">'+(G.tower>MAX_MIND_TOWER ? '심마탑 최종 10,000층 정점에 도달했습니다!' : ('권장 전투력: <b style="color:#fde047">'+fmt(twReq)+'</b> · 층당 영구 공·방·체 +8% & 영석(x2) 보상'))+'</div></div>'
@@ -3464,9 +3515,12 @@ function renderPanel(){
         + '<div class="card"><div class="uname">💎 영석광맥 (2배)</div><div class="udesc">쿨타임 30초 · 영석 x2</div>'
         + '<button class="wide-btn" id="btnDngGem" style="margin-top:6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff" onclick="raidResourceDungeon(\'gem\')">'+(mCd>0 ? '정비 '+mCd+'s' : '즉시 채굴 (x2)')+'</button></div></div>';
 
-      h += '<div class="card"><div class="urow"><div class="uinfo"><div class="uname">⚗️ 천기연성소 <span class="ulv">누적 '+(G.alchCnt||0)+'회</span></div>'
-        + '<div class="udesc">은자를 정제하여 영석(2배 적용)과 수련치를 동시에 연성합니다.</div></div>'
-        + '<button class="ubtn" onclick="runAlchemy()">연성<br>💰'+fmt(alchCost)+'</button></div></div>';
+      h += '<div class="card" style="border-color:#10b981"><div class="urow"><div class="uinfo"><div class="uname">⚗️ 천기연성소 <span class="ulv">누적 '+fmt(G.alchCnt||0)+'회</span></div>'
+        + '<div class="udesc">보유 은자를 정제하여 영석(2배 적용)과 수련치를 동시에 대량 연성합니다.</div></div>'
+        + '<button class="ubtn" onclick="runAlchemy()">1회 연성<br>💰'+fmt(alchCost)+'</button></div>'
+        + '<button class="wide-btn" style="margin-top:6px;padding:7px 8px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border-color:#6ee7b7" '+(alchPlan.bought<=0?'disabled':'')+' onclick="runAlchemyAll()">'
+        + (alchPlan.bought>0 ? ('⚡ 보유 은자 전액 올인 연성 (즉시 +'+fmt(alchPlan.bought)+'회 연성!)') : ('💰 은자 부족 (1회 필요: 💰'+fmt(alchCost)+')'))
+        + '</button></div>';
 
       h += '<div class="sec-hd"><span class="sec-ti">🐉 무림 오대 신수 계약</span><button class="mbtn on" onclick="upgAllBeastsEven()">⚡ 신수 다이아 균등육성</button></div>';
       BEASTS.forEach((b, idx)=>{
